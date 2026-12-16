@@ -119,63 +119,76 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
   </div>
 
   <?php /* ---------------- Other settings (unchanged) ---------------- */ ?>
-  <div class="panel" id="otherSettings">
-  <h3>Client submission rule</h3>
+  <div class="set-grid" id="otherSettings">
+  <div class="set-card c-wide" data-card="rule">
+  <div class="set-card-h"><span class="set-ico" aria-hidden="true"><?= $icoSvg('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>') ?></span><div><h3>Client submission rule</h3><small>Notice and recruiter message text</small></div></div>
   <div class="fields">
     <label class="wide">Notice shown at the top of the recruitment pages (wrap words in **double asterisks** for bold)<textarea name="submission_rule" rows="3"<?= $dis ?>><?= $v('submission_rule') ?></textarea></label>
     <label class="wide">Recruiter communication template. Placeholders: {client}, {end_client}, {payroll}, {location}<textarea name="recruiter_message" rows="2"<?= $dis ?>><?= $v('recruiter_message') ?></textarea></label>
   </div>
-  <h3 style="margin-top:24px">Lists &amp; uploads</h3>
+  </div>
+  <div class="set-card" data-card="lists">
+  <div class="set-card-h"><span class="set-ico" aria-hidden="true"><?= $icoSvg('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>') ?></span><div><h3>Lists &amp; uploads</h3><small>Table size and resume upload limit</small></div></div>
   <div class="fields">
-    <label>Rows per page<input type="number" name="rows_per_page" min="5" max="100" value="<?= $v('rows_per_page', 10) ?>"<?= $dis ?>></label>
-    <label>Maximum resume size (MB)<input type="number" name="resume_max_mb" min="1" max="50" value="<?= $v('resume_max_mb', 5) ?>"<?= $dis ?>></label>
+    <label class="row">Rows per page<input type="number" name="rows_per_page" min="5" max="100" value="<?= $v('rows_per_page', 10) ?>"<?= $dis ?>></label>
+    <label class="row">Maximum resume size (MB)<input type="number" name="resume_max_mb" min="1" max="50" value="<?= $v('resume_max_mb', 5) ?>"<?= $dis ?>></label>
   </div>
   <?php $rs = resume_dir_status(); $rsOk = $rs['exists'] && $rs['writable']; ?>
-  <p class="info" style="margin-top:8px">Resume uploads:
+  <p class="info set-note">Resume uploads:
     <b style="color:<?= $rsOk ? '#15803d' : '#b91c1c' ?>"><?= $rsOk ? 'folder OK' : ($rs['exists'] ? 'uploads/resumes is not writable (set permissions 755)' : 'uploads/resumes folder is missing') ?></b>
     · largest file that works now: <b><?= (int) $rs['limit_mb'] ?> MB</b>
     (server PHP limit upload_max_filesize / post_max_size = <?= e($rs['server']) ?>)<?php if ($rs['limit_mb'] < $rs['setting_mb']): ?>
     <br><span style="color:#b45309">The server limit is lower than the size set above. Raise it in cPanel → MultiPHP INI Editor (upload_max_filesize and post_max_size).</span><?php endif; ?>
   </p>
-  <h3 style="margin-top:24px">Follow-ups &amp; interviews</h3>
+  </div>
+  <div class="set-card" data-card="follow">
+  <div class="set-card-h"><span class="set-ico" aria-hidden="true"><?= $icoSvg('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>') ?></span><div><h3>Follow-ups &amp; interviews</h3><small>Reminders, duplicate check and call buttons</small></div></div>
   <div class="fields">
-    <label>Dashboard: list candidates not contacted for (days)<input type="number" name="followup_stale_days" min="1" max="90" value="<?= $v('followup_stale_days', 5) ?>"<?= $dis ?>></label>
-    <label>Warn when the same person is submitted to the same client within (days)<input type="number" name="duplicate_client_days" min="0" max="730" value="<?= $v('duplicate_client_days', 90) ?>"<?= $dis ?>>
+    <label class="row">Dashboard: list candidates not contacted for (days)<input type="number" name="followup_stale_days" min="1" max="90" value="<?= $v('followup_stale_days', 5) ?>"<?= $dis ?>></label>
+    <label class="row">Warn when the same person is submitted to the same client within (days)<input type="number" name="duplicate_client_days" min="0" max="730" value="<?= $v('duplicate_client_days', 90) ?>"<?= $dis ?>>
       <span class="hint">Recruiters are stopped; managers can submit again with a reason. 0 = no check.</span></label>
-    <label>Country code for call / WhatsApp buttons<input name="whatsapp_country_code" value="<?= $v('whatsapp_country_code', '91') ?>" maxlength="4" inputmode="numeric" placeholder="91"<?= $dis ?>>
+    <label class="row">Country code for call / WhatsApp buttons<input name="whatsapp_country_code" value="<?= $v('whatsapp_country_code', '91') ?>" maxlength="4" inputmode="numeric" placeholder="91"<?= $dis ?>>
       <span class="hint">Added in front of 10-digit mobile numbers. 91 = India.</span></label>
-    <label>Email the recruiter when an interview is scheduled, moved or cancelled, and send a reminder
+    <label class="row">Email the recruiter when an interview is scheduled, moved or cancelled, and send a reminder
       <select name="interview_emails"<?= $dis ?>>
         <option value="1" <?= setting('interview_emails', '1') === '1' ? 'selected' : '' ?>>Yes</option>
         <option value="0" <?= setting('interview_emails', '1') === '0' ? 'selected' : '' ?>>No</option>
       </select></label>
-    <label>Send the interview reminder this many hours before<input type="number" name="interview_reminder_hours" min="1" max="72" value="<?= $v('interview_reminder_hours', 24) ?>"<?= $dis ?>></label>
+    <label class="row">Send the interview reminder this many hours before<input type="number" name="interview_reminder_hours" min="1" max="72" value="<?= $v('interview_reminder_hours', 24) ?>"<?= $dis ?>></label>
   </div>
-  <h3 style="margin-top:24px">New candidate email</h3>
+  </div>
+  <div class="set-card" data-card="newcand">
+  <div class="set-card-h"><span class="set-ico" aria-hidden="true"><?= $icoSvg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>') ?></span><div><h3>New candidate email</h3><small>Alert when a candidate is added</small></div></div>
   <div class="fields">
-    <label>Email when a new candidate is added (Add Candidate only, not edits or CSV import)
+    <label class="row">Email when a new candidate is added (Add Candidate only, not edits or CSV import)
       <select name="new_candidate_emails"<?= $dis ?>>
         <option value="1" <?= setting('new_candidate_emails', '1') === '1' ? 'selected' : '' ?>>Yes</option>
         <option value="0" <?= setting('new_candidate_emails', '1') === '0' ? 'selected' : '' ?>>No</option>
       </select></label>
     <label>Send it to<input type="email" name="new_candidate_email_to" maxlength="190" value="<?= $v('new_candidate_email_to', NEW_CANDIDATE_EMAIL_DEFAULT) ?>" placeholder="name@example.com"<?= $dis ?>></label>
   </div>
-  <p class="info" style="margin-top:8px">Sent once per candidate, straight after the candidate is saved, with the candidate's details. Date of Birth and PAN are never included. Uses the mail settings above.</p>
-  <h3 style="margin-top:24px">Placements</h3>
-  <div class="fields">
-    <label>Working hours per month (for hourly rates)<input type="number" name="hours_per_month" min="1" max="744" value="<?= $v('hours_per_month', 176) ?>"<?= $dis ?>></label>
-    <label>Working days per month (for daily rates)<input type="number" name="days_per_month" min="1" max="31" value="<?= $v('days_per_month', 22) ?>"<?= $dis ?>></label>
+  <p class="info set-note">Sent once per candidate, straight after the candidate is saved, with the candidate's details. Date of Birth and PAN are never included. Uses the Email card settings.</p>
   </div>
-  <p class="info" style="margin-top:8px">Used to show hourly and daily bill / pay rates as monthly billing and margin on the Placements page. Annual rates are divided by 12.</p>
-  <h3 style="margin-top:24px">Security</h3>
+  <div class="set-card" data-card="place">
+  <div class="set-card-h"><span class="set-ico" aria-hidden="true"><?= $icoSvg('<circle cx="12" cy="9" r="6"/><path d="m8.5 13.9-1.5 7.1 5-3 5 3-1.5-7.1"/>') ?></span><div><h3>Placements</h3><small>Converting hourly and daily rates</small></div></div>
   <div class="fields">
-    <label>Sign out after inactivity (minutes)<input type="number" name="session_timeout_minutes" min="5" max="1440" value="<?= $v('session_timeout_minutes', 30) ?>"<?= $dis ?>></label>
-    <label>“Remember me” lasts (days)<input type="number" name="remember_me_days" min="1" max="365" value="<?= $v('remember_me_days', 30) ?>"<?= $dis ?>></label>
-    <label>Failed sign-ins before lockout<input type="number" name="login_max_attempts" min="3" max="50" value="<?= $v('login_max_attempts', 5) ?>"<?= $dis ?>></label>
-    <label>Lockout length (minutes)<input type="number" name="login_lockout_minutes" min="1" max="1440" value="<?= $v('login_lockout_minutes', 15) ?>"<?= $dis ?>></label>
-    <label>Password reset link valid for (minutes)<input type="number" name="reset_token_minutes" min="10" max="1440" value="<?= $v('reset_token_minutes', 60) ?>"<?= $dis ?>></label>
+    <label class="row">Working hours per month (for hourly rates)<input type="number" name="hours_per_month" min="1" max="744" value="<?= $v('hours_per_month', 176) ?>"<?= $dis ?>></label>
+    <label class="row">Working days per month (for daily rates)<input type="number" name="days_per_month" min="1" max="31" value="<?= $v('days_per_month', 22) ?>"<?= $dis ?>></label>
   </div>
-  <h3 style="margin-top:24px">Email</h3>
+  <p class="info set-note">Used to show hourly and daily bill / pay rates as monthly billing and margin on the Placements page. Annual rates are divided by 12.</p>
+  </div>
+  <div class="set-card" data-card="sec">
+  <div class="set-card-h"><span class="set-ico" aria-hidden="true"><?= $icoSvg('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') ?></span><div><h3>Security</h3><small>Sessions, lockout and reset links</small></div></div>
+  <div class="fields">
+    <label class="row">Sign out after inactivity (minutes)<input type="number" name="session_timeout_minutes" min="5" max="1440" value="<?= $v('session_timeout_minutes', 30) ?>"<?= $dis ?>></label>
+    <label class="row">“Remember me” lasts (days)<input type="number" name="remember_me_days" min="1" max="365" value="<?= $v('remember_me_days', 30) ?>"<?= $dis ?>></label>
+    <label class="row">Failed sign-ins before lockout<input type="number" name="login_max_attempts" min="3" max="50" value="<?= $v('login_max_attempts', 5) ?>"<?= $dis ?>></label>
+    <label class="row">Lockout length (minutes)<input type="number" name="login_lockout_minutes" min="1" max="1440" value="<?= $v('login_lockout_minutes', 15) ?>"<?= $dis ?>></label>
+    <label class="row">Password reset link valid for (minutes)<input type="number" name="reset_token_minutes" min="10" max="1440" value="<?= $v('reset_token_minutes', 60) ?>"<?= $dis ?>></label>
+  </div>
+  </div>
+  <div class="set-card c-wide" data-card="mail">
+  <div class="set-card-h"><span class="set-ico" aria-hidden="true"><?= $icoSvg('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>') ?></span><div><h3>Email</h3><small>How the ATS sends email</small></div></div>
   <div class="fields">
     <label>Mail mode
       <select name="mail_mode"<?= $dis ?>>
@@ -185,14 +198,14 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
       </select></label>
     <label>Sender address<input type="email" name="mail_from" value="<?= $v('mail_from') ?>" placeholder="no-reply@neehaitservices.com"<?= $dis ?>>
       <span class="hint">Use an address at your website's domain (e.g. no-reply@neehaitservices.com), or emails may be rejected or go to spam.</span></label>
-    <label>Email the Assigned Recruiter when a requirement is added, updated or reassigned
+    <label class="row">Email the Assigned Recruiter when a requirement is added, updated or reassigned
       <select name="requirement_emails"<?= $dis ?>>
         <option value="1" <?= setting('requirement_emails', '1') === '1' ? 'selected' : '' ?>>Yes</option>
         <option value="0" <?= setting('requirement_emails', '1') === '0' ? 'selected' : '' ?>>No</option>
       </select></label>
   </div>
   <div id="smtpBox"<?= setting('mail_mode') === 'smtp' ? '' : ' hidden' ?>>
-  <h3 style="margin-top:24px">SMTP server (for Mail mode = SMTP)</h3>
+  <h4 class="set-sub">SMTP server (for Mail mode = SMTP)</h4>
   <?php if (SMTP_HOST !== ''): ?>
   <div class="info">SMTP is set in <code>config/mail.php</code> (<b><?= e(SMTP_HOST) ?>:<?= (int) SMTP_PORT ?></b>), which takes priority over the fields below.</div>
   <?php else: ?>
@@ -215,7 +228,8 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
   </div>
   </div>
   <script>document.querySelector('[name=mail_mode]').addEventListener('change', function () { document.getElementById('smtpBox').hidden = this.value !== 'smtp'; });</script>
-  <?php if ($canEdit): ?><div class="actions"><button class="primary" type="submit">Save settings</button></div><?php endif; ?>
+  </div>
+  <?php if ($canEdit): ?><div class="set-save"><span class="info">Changes in these cards and in Branding are saved together.</span><button class="primary" type="submit">Save settings</button></div><?php endif; ?>
   </div>
 </form>
 
