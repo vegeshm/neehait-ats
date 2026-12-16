@@ -1174,3 +1174,29 @@ main:has(#reports.rep2) header.top{margin-bottom:14px}
 @media(max-width:1340px){#reports td.rep-req{max-width:110px}#reports #repAgeing th,#reports #repAgeing td{padding-left:6px;padding-right:6px}}
 @media(min-width:701px) and (max-width:1099px){#reports .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #reports.rep2>*{min-width:0}
+
+/* ---------------- v1.9.43: grouped left menu (Overview / Recruitment / Reporting / Administration) ---------------- */
+aside{padding:20px 14px}
+.sb-head{align-items:center;margin-bottom:18px}
+.sb-brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;min-width:0}
+.sb-brand:hover{color:#fff}
+.sb-mark{flex:0 0 34px;width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2f7bf0,#1d56c4);color:#fff;font-weight:800;font-size:18px;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 4px 12px #1d56c455}
+.sb-name{font-size:19px;font-weight:700;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-toggle{margin-top:0}
+nav .nav-group+.nav-group{margin-top:14px}
+nav .navsection{color:#8aa0bf;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;margin:0 10px 6px}
+nav a.navlink{padding:8px 12px;margin:2px 0;font-size:14px;border-radius:9px}
+nav a.navlink.active{background:linear-gradient(90deg,#2f6fe0,#2258c4);box-shadow:0 4px 12px #1d56c455}
+@media(min-width:901px){
+  html.sb-collapsed aside{padding:20px 12px}
+  html.sb-collapsed .sb-brand{display:none}
+  html.sb-collapsed nav{margin-top:8px}
+  html.sb-collapsed nav .nav-group+.nav-group{margin-top:8px;padding-top:8px;border-top:1px solid #2a4569}
+  html.sb-collapsed nav .navsection{display:none}
+  html.sb-collapsed nav a.navlink{padding:10px 0}
+}
+@media(max-width:900px){
+  .sb-head{margin-bottom:10px}
+  nav .nav-group{display:contents}
+  nav a.navlink{padding:9px 12px}
+}
