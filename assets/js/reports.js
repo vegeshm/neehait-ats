@@ -1,9 +1,12 @@
-/* Reports page (v1.8.0): period picker, funnel cards, charts and tables. */
+/* Reports page (v1.8.0; v1.9.42 one-screen "trending" layout): period bar, KPI cards with trend chips
+   and monthly sparklines, funnel bars, month chart, speed / interviews tabs and the Recruiters / Clients /
+   Open Requirements tables in tabs (DataTables, 5 rows per page, server order kept). */
 (function ($) {
   'use strict';
-  var ATS = window.ATS, esc = ATS.esc, cfg = ATS.config || {}, charts = {}, last = null, ageDT = null;
+  var ATS = window.ATS, esc = ATS.esc, cfg = ATS.config || {}, charts = {}, last = null, grids = {};
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  var num = function (v) { return Number(v || 0).toLocaleString('en-IN'); };
 
   function preset(v) {
     var t = new Date(), f = new Date(t);
@@ -14,93 +17,181 @@
     $('#repFrom').val(ymd(f)); $('#repTo').val(ymd(t));
   }
   function pct(n) { return '<span class="rate">' + esc(n) + '%</span>'; }
-  function funnelTable(rows, first, opts) {
-    opts = opts || {};
-    if (!rows.length) return '<p class="muted">No submissions in this period.</p>';
-    var max = Math.max.apply(null, rows.map(function (r) { return r.submitted; })) || 1;
-    return '<div class="tablewrap"><table class="report-table"><thead><tr><th>' + esc(first) + '</th>' + (opts.reqs ? '<th>Requirements</th>' : '') +
-      '<th>Submitted</th><th>Interviewed</th><th>Selected</th><th>Joined</th><th>Rejected</th><th>Interview %</th><th>Selection %</th><th>Join %</th></tr></thead><tbody>' +
-      rows.map(function (r) {
-        return '<tr><td><b>' + esc(r.name || r.label) + '</b><div class="bar"><span style="width:' + Math.round(r.submitted * 100 / max) + '%"></span></div></td>' +
-          (opts.reqs ? '<td>' + esc(r.requirements) + '</td>' : '') +
-          '<td>' + r.submitted + '</td><td>' + r.interviewed + '</td><td>' + r.selected + '</td><td><b>' + r.joined + '</b></td><td>' + r.rejected + '</td>' +
-          '<td>' + pct(r.interview_rate) + '</td><td>' + pct(r.selection_rate) + '</td><td>' + pct(r.join_rate) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+  function empty(msg) { return '<p class="muted dash-empty">' + msg + '</p>'; }
+  function chip(cur, prev) {
+    var diff = cur - prev, p = prev ? Math.round(diff / prev * 100) : null, dir = diff > 0 ? 'up' : diff < 0 ? 'down' : 'flat';
+    return '<span class="chip ' + dir + '">' + (dir === 'up' ? '▲' : dir === 'down' ? '▼' : '■') + ' ' + (p === null ? (cur ? 'New' : '0%') : Math.abs(p) + '%') + '</span>';
   }
-  function draw(id, type, labels, sets) {
-    var el = document.getElementById(id);
+
+  /** KPI card: number, change vs the previous period of the same length, sparkline per month. */
+  function kpi(key, d) {
+    var t = d.totals, pv = d.prev || {}, cur = +t[key] || 0, prev = +pv[key] || 0;
+    var rate = { interviewed: t.interview_rate, selected: t.selection_rate, joined: t.join_rate }[key];
+    $('[data-stat="' + key + '"]').text(num(cur));
+    $('[data-chip="' + key + '"]').html(chip(cur, prev)).attr('title', 'Previous ' + d.days + ' days (' + ATS.fmtDate(pv.from) + ' – ' + ATS.fmtDate(pv.to) + '): ' + prev);
+    $('[data-trend="' + key + '"]').html(rate == null ? 'vs <b>' + num(prev) + '</b> in previous period' : '<b>' + esc(rate) + '%</b> of submitted')
+      .attr('title', (rate == null ? '' : rate + '% of submitted; ') + prev + ' in the previous ' + d.days + ' days');
+    var s = (d.months || []).map(function (m) { return +m[key] || 0; }), n = s.length, max = Math.max.apply(null, s.concat([1])), $sp = $('[data-spark="' + key + '"]');
+    if (n < 2) { $sp.empty(); return; }
+    var pts = s.map(function (v, i) { return (i / (n - 1) * 100).toFixed(1) + ',' + (33 - v / max * 28).toFixed(1); });
+    $sp.html('<polygon class="sp-area" points="0,36 ' + pts.join(' ') + ' 100,36"/><polyline class="sp-line" points="' + pts.join(' ') + '"/>')
+      .attr('aria-label', 'Per month: ' + s.join(', '));
+  }
+
+  /** Funnel as bars: each stage with its share of submitted. */
+  function funnel(t) {
+    var rows = [['Submitted', t.submitted, ''], ['Interviewed', t.interviewed, ''], ['Selected', t.selected, 'good'], ['Joined', t.joined, 'good'], ['Rejected', t.rejected, 'mute']];
+    var max = Math.max(t.submitted, 1);
+    $('#funnelMeta').html('Join rate <b>' + esc(t.join_rate) + '%</b>');
+    $('#repFunnel').html(t.submitted ? '<ul class="pipe">' + rows.map(function (r) {
+      var share = Math.round(r[1] * 100 / max);
+      return '<li class="' + r[2] + '" title="' + r[0] + ': ' + r[1] + ' (' + share + '% of submitted)"><span class="pipe-l">' + r[0] + '</span>' +
+        '<span class="pipe-bar"><i style="width:' + (r[1] / max * 100).toFixed(1) + '%"></i></span><span class="pipe-n"><b>' + num(r[1]) + '</b> <small>' + share + '%</small></span></li>';
+    }).join('') + '</ul>' : empty('No submissions in this period.'));
+  }
+
+  function monthChart(months) {
+    var el = document.getElementById('monthChart');
+    var tot = months.reduce(function (a, m) { return a + m.submitted; }, 0);
+    $('#monthMeta').html(months.length ? '<b>' + months.length + '</b> month' + (months.length === 1 ? '' : 's') + ' · avg <b>' + Math.round(tot / months.length) + '</b>/month' : '');
     if (!el || !window.Chart) return;
-    if (charts[id]) charts[id].destroy();
-    charts[id] = new Chart(el, {
-      type: type, data: { labels: labels, datasets: sets },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: sets.length > 1, position: 'bottom', labels: { boxWidth: 12 } } },
-        scales: { y: { beginAtZero: true, ticks: { precision: 0, color: '#6e7c92' }, grid: { color: '#eef2f7' } }, x: { ticks: { color: '#6e7c92' }, grid: { display: false } } } }
+    if (charts.m) charts.m.destroy();
+    var ctx = el.getContext('2d'), grad = ctx.createLinearGradient(0, 0, 0, el.parentNode.clientHeight || 220);
+    grad.addColorStop(0, 'rgba(23,88,186,.26)'); grad.addColorStop(1, 'rgba(23,88,186,0)');
+    var line = function (label, key, color, fill) {
+      return { label: label, data: months.map(function (m) { return m[key]; }), borderColor: color, backgroundColor: fill || color, fill: !!fill, tension: .35, borderWidth: 2,
+        pointRadius: months.length > 12 ? 0 : 3, pointHoverRadius: 5, pointBackgroundColor: '#fff', pointBorderColor: color, pointBorderWidth: 2 };
+    };
+    charts.m = new Chart(el, {
+      type: 'line',
+      data: { labels: months.map(function (m) { return m.label; }), datasets: [line('Submitted', 'submitted', '#1758ba', grad), line('Interviewed', 'interviewed', '#0f8a8a'), line('Joined', 'joined', '#c26a06')] },
+      options: { maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: (el.parentNode.clientHeight || 240) > 170, position: 'top', align: 'end', labels: { boxWidth: 8, boxHeight: 8, usePointStyle: true, color: '#61718a', font: { size: 11 } } },
+          tooltip: { backgroundColor: '#10233e', padding: 10 } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0, color: '#6e7c92', maxTicksLimit: 5 }, grid: { color: '#eef2f7' }, border: { display: false } },
+                  x: { ticks: { color: '#6e7c92', maxRotation: 0, autoSkipPadding: 8, callback: function (v) { return String(this.getLabelForValue(v)).replace(/ \d{2}(\d{2})$/, " '$1"); } }, grid: { display: false }, border: { display: false } } } }
     });
   }
-  /* v1.9.41: Open Requirements as a DataTable, 5 rows per page, server order kept
-     (no submissions first, then oldest). Columns stay sortable on click. */
-  function renderAgeing(rows) {
-    if (ageDT) { ageDT.destroy(); ageDT = null; }
-    if (!rows.length) { $('#repAgeing').html('<p class="muted">No active requirements.</p>'); return; }
-    $('#repAgeing').html('<div class="tablewrap"><table class="report-table ats-dt" id="ageTable"><thead><tr><th>Requirement</th><th>Client</th><th>Age</th><th>Submissions</th><th>At interview or later</th><th>Last submission</th><th></th></tr></thead><tbody>' +
-      rows.map(function (r) {
-        return '<tr><td><b>' + esc(r.req_code) + '</b><br><span class="info">' + esc(r.title) + '</span></td><td>' + esc(r.client_name) + '</td>' +
-          '<td data-order="' + (+r.age_days || 0) + '"' + (+r.age_days > 30 ? ' class="danger"' : '') + '>' + esc(r.age_days) + ' days</td>' +
-          '<td data-order="' + (+r.submissions || 0) + '">' + (+r.submissions ? esc(r.submissions) : '<span class="danger">0</span>') + '</td>' +
-          '<td data-order="' + (+r.in_interview || 0) + '">' + esc(r.in_interview) + '</td>' +
-          '<td data-order="' + esc(r.last_submission || '') + '">' + (r.last_submission ? ATS.fmtDate(r.last_submission) : '<span class="muted">—</span>') + '</td>' +
-          '<td class="actions-cell">' + ATS.iconLink('pipeline', 'Pipeline board of this requirement', ATS.url('modules/submissions/board.php?requirement=' + r.id)) + '</td></tr>';
-      }).join('') + '</tbody></table></div>');
+
+  function tile(label, val, sub, cls) { return '<div class="rep-tile' + (cls ? ' ' + cls : '') + '"' + (sub ? ' title="' + esc(String(sub).replace(/<[^>]+>/g, '')) + '"' : '') + '><span>' + esc(label) + (sub ? '<small>' + sub + '</small>' : '') + '</span><b>' + val + '</b></div>'; }
+
+  function speed(rq) {
+    var days = function (v) { return v == null ? '—' : esc(v) + '<i> day' + (+v === 1 ? '' : 's') + '</i>'; };
+    $('#repSpeed').html('<div class="rep-tiles">' +
+      tile('New requirements', num(rq.created), 'created in the period') +
+      tile('Avg. time to first submission', days(rq.avg_days_to_submit), esc(rq.with_submission) + ' of ' + esc(rq.created) + ' have a submission') +
+      tile('Avg. time to fill', days(rq.avg_days_to_fill), 'to first Selected / Joined · ' + esc(rq.filled) + ' filled') + '</div>');
+  }
+  function interviews(iv) {
+    var res = iv.results || {};
+    $('#cntIv').text(iv.total || 0);
+    $('#repInterviews').html(iv.total ? '<div class="rep-tiles four">' + tile('Interviews', num(iv.total)) + tile('Completed', num(iv.completed), '', 'good') +
+      tile('Still scheduled', num(iv.scheduled)) + tile('Cancelled / no show', num(iv.cancelled) + ' / ' + num(iv.no_show), '', 'mute') + '</div>' +
+      '<div class="rep-results"><span class="info">Results</span> ' + (Object.keys(res).length ? Object.keys(res).map(function (k) { return ATS.ivResultTag(k) + ' <b>' + res[k] + '</b>'; }).join(' &nbsp; ') : '<span class="muted">none recorded</span>') + '</div>'
+      : empty('No interviews in this period.'));
+  }
+
+  /** A table in a tab, as a DataTable: 5 rows per page, the server's order kept until a header is clicked. */
+  function grid(id, html, count, noun) {
+    if (grids[id]) { grids[id].destroy(); delete grids[id]; }
+    if (!count) { $('#' + id).html(html); return; }
+    $('#' + id).html('<div class="tablewrap">' + html + '</div>');
     if (!window.DataTable) return;
-    ageDT = new DataTable('#ageTable', {
+    grids[id] = new DataTable('#' + id + ' table', {
       pageLength: 5, lengthMenu: [5, 10, 25, 50], order: [], autoWidth: false,
-      columnDefs: [{ targets: -1, orderable: false, searchable: false }],
-      language: { search: '', searchPlaceholder: 'Search requirements…', lengthMenu: '_MENU_ per page',
-        info: '_START_–_END_ of _TOTAL_', infoEmpty: 'No matching requirements', infoFiltered: '(filtered from _MAX_)', zeroRecords: 'No matching requirements' }
+      columnDefs: [{ targets: 'no-sort', orderable: false, searchable: false }],
+      layout: { topStart: null, topEnd: null, bottomStart: ['search', 'info'], bottomEnd: 'paging' },
+      language: { search: '', searchPlaceholder: 'Search ' + noun + '…', lengthMenu: '_MENU_ per page', info: '_START_–_END_ of _TOTAL_',
+        infoEmpty: 'No matching ' + noun, infoFiltered: '(filtered from _MAX_)', zeroRecords: 'No matching ' + noun }
     });
   }
+  /** Show as many rows as the box has room for on a desktop screen (at most 5, at least 3); scrolls inside below that. */
+  function fit(id) {
+    var dt = grids[id], $pane = $('#' + id);
+    if (!dt || $pane.prop('hidden')) return;
+    var body = $pane.closest('.dp-body')[0], want = 5;
+    if (window.innerWidth >= 1100 && window.innerHeight >= 620) {
+      var rowH = $pane.find('tbody tr:first').outerHeight() || 38, other = $pane.find('.dt-container').outerHeight() - $pane.find('tbody').outerHeight();
+      want = Math.max(3, Math.min(5, Math.floor((body.clientHeight - other) / rowH)));
+    }
+    if (dt.page.len() !== want) dt.page.len(want).draw(false);
+  }
+  var fitTimer;
+  $(window).on('resize', function () { clearTimeout(fitTimer); fitTimer = setTimeout(function () { Object.keys(grids).forEach(fit); }, 150); });
+  function o(v) { return ' data-order="' + esc(v == null ? '' : v) + '"'; }
+  /** Recruiter / client funnel: count with its rate under it, so all of it fits next to the charts. */
+  function funnelTable(rows, first) {
+    if (!rows.length) return empty('No submissions in this period.');
+    var c = function (n, rate, bold) { return '<td' + o(n) + '>' + (bold ? '<b>' + n + '</b>' : n) + (rate == null ? '' : '<small class="rate-sub">' + esc(rate) + '%</small>') + '</td>'; };
+    return '<table class="report-table ats-dt rep-funnel-table"><thead><tr><th>' + esc(first) + '</th><th>Requirements</th><th>Submitted</th>' +
+      '<th title="Count and % of submitted">Interviewed</th><th title="Count and % of submitted">Selected</th><th title="Count and % of submitted">Joined</th><th>Rejected</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td><b>' + esc(r.name || r.label) + '</b></td><td' + o(+r.requirements) + '>' + esc(r.requirements) + '</td>' + c(r.submitted) +
+          c(r.interviewed, r.interview_rate) + c(r.selected, r.selection_rate) + c(r.joined, r.join_rate, true) + c(r.rejected) + '</tr>';
+      }).join('') + '</tbody></table>';
+  }
+  function ageingTable(rows) {
+    if (!rows.length) return empty('No active requirements.');
+    return '<table class="report-table ats-dt"><thead><tr><th>Requirement</th><th>Client</th><th>Age</th><th>Submissions</th><th title="At interview or later">Interview+</th><th>Last submission</th><th class="no-sort"></th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td class="rep-req" title="' + esc(r.req_code + ' · ' + r.title) + '"><b>' + esc(r.req_code) + '</b> <span class="info">' + esc(r.title) + '</span></td><td>' + esc(r.client_name) + '</td>' +
+          '<td' + o(+r.age_days || 0) + (+r.age_days > 30 ? ' class="danger"' : '') + '>' + esc(r.age_days) + ' days</td>' +
+          '<td' + o(+r.submissions || 0) + '>' + (+r.submissions ? esc(r.submissions) : '<span class="danger">0</span>') + '</td>' +
+          '<td' + o(+r.in_interview || 0) + '>' + esc(r.in_interview) + '</td>' +
+          '<td' + o(r.last_submission || '') + '>' + (r.last_submission ? ATS.fmtDate(r.last_submission) : '<span class="muted">—</span>') + '</td>' +
+          '<td class="actions-cell">' + ATS.iconLink('pipeline', 'Pipeline board of this requirement', ATS.url('modules/submissions/board.php?requirement=' + r.id)) + '</td></tr>';
+      }).join('') + '</tbody></table>';
+  }
+
+  function exportLink(section) {
+    if (!cfg.canExport || !last) return '';
+    return '<a class="secondary btnlink rep-export" title="Export CSV" href="' + esc(ATS.url('ajax/reports.php?' + $.param({ action: 'export', section: section, from: last.from, to: last.to }))) + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>CSV</a>';
+  }
+  function syncExport() {
+    var sec = $('#reports .a-tables .dtab-pane:not([hidden])').data('section') || 'recruiters';
+    $('#tableExport').html(exportLink(sec));
+  }
+
   function render(d) {
     last = d;
-    var t = d.totals, rq = d.requirements, iv = d.interviews;
-    $('#repNote').text(ATS.fmtDate(d.from) + ' – ' + ATS.fmtDate(d.to) + (d.scope > 0 ? ' · ' + (cfg.team ? '' : 'your records only') : ''));
-    var card = function (label, val, sub) { return '<div class="card"><span class="muted">' + esc(label) + '</span><strong>' + esc(val) + '</strong>' + (sub ? '<span class="info">' + sub + '</span>' : '') + '</div>'; };
-    $('#repCards').html(card('Submitted', t.submitted, '') + card('Interviewed', t.interviewed, pct(t.interview_rate) + ' of submitted') +
-      card('Selected', t.selected, pct(t.selection_rate) + ' of submitted') + card('Joined', t.joined, pct(t.join_rate) + ' of submitted'));
-    draw('funnelChart', 'bar', ['Submitted', 'Interviewed', 'Selected', 'Joined', 'Rejected'],
-      [{ data: [t.submitted, t.interviewed, t.selected, t.joined, t.rejected], backgroundColor: ['#1758ba', '#3b7dd8', '#2f9e66', '#187344', '#c2534d'], borderRadius: 6, maxBarThickness: 48 }]);
-    draw('monthChart', 'bar', d.months.map(function (m) { return m.label; }), [
-      { label: 'Submitted', data: d.months.map(function (m) { return m.submitted; }), backgroundColor: '#1758ba', borderRadius: 4, maxBarThickness: 28 },
-      { label: 'Interviewed', data: d.months.map(function (m) { return m.interviewed; }), backgroundColor: '#8fb4e8', borderRadius: 4, maxBarThickness: 28 },
-      { label: 'Joined', data: d.months.map(function (m) { return m.joined; }), backgroundColor: '#2f9e66', borderRadius: 4, maxBarThickness: 28 }]);
-    $('#recTitle').text(cfg.team ? 'Recruiter Performance' : 'My Performance');
-    $('#repRecruiters').html(funnelTable(d.recruiters, 'Recruiter', { reqs: true }));
-    $('#repClients').html(funnelTable(d.clients, 'Submitted to', { reqs: true }));
-    var days = function (v) { return v == null ? '—' : v + ' day' + (+v === 1 ? '' : 's'); };
-    $('#repSpeed').html('<dl class="kv">' +
-      '<dt>New requirements</dt><dd>' + rq.created + '</dd>' +
-      '<dt>Average time to first submission</dt><dd><b>' + days(rq.avg_days_to_submit) + '</b> <span class="info">(' + rq.with_submission + ' of ' + rq.created + ' requirements have a submission)</span></dd>' +
-      '<dt>Average time to fill</dt><dd><b>' + days(rq.avg_days_to_fill) + '</b> <span class="info">(requirement created → first Selected / Joined; ' + rq.filled + ' filled)</span></dd></dl>');
-    var res = iv.results || {};
-    $('#repInterviews').html(iv.total ? '<dl class="kv"><dt>Interviews</dt><dd><b>' + iv.total + '</b></dd><dt>Completed</dt><dd>' + iv.completed + '</dd>' +
-      '<dt>Still scheduled</dt><dd>' + iv.scheduled + '</dd><dt>Cancelled / no show</dt><dd>' + iv.cancelled + ' / ' + iv.no_show + '</dd>' +
-      '<dt>Results</dt><dd>' + (Object.keys(res).length ? Object.keys(res).map(function (k) { return ATS.ivResultTag(k) + ' ' + res[k]; }).join(' &nbsp; ') : '<span class="muted">none recorded</span>') + '</dd></dl>'
-      : '<p class="muted">No interviews in this period.</p>');
-    renderAgeing(d.ageing);
-    if (cfg.canExport) {
-      $('[data-export]').each(function () {
-        $(this).html('<a class="secondary btnlink" href="' + esc(ATS.url('ajax/reports.php?' + $.param({ action: 'export', section: $(this).data('export'), from: d.from, to: d.to }))) + '">Export CSV</a>');
-      });
-    }
+    $('#repNote').text(d.days + ' days' + (d.scope > 0 && !cfg.team ? ' · your records only' : '')).attr('title', ATS.fmtDate(d.from) + ' – ' + ATS.fmtDate(d.to));
+    ['submitted', 'interviewed', 'selected', 'joined'].forEach(function (k) { kpi(k, d); });
+    funnel(d.totals);
+    monthChart(d.months || []);
+    speed(d.requirements);
+    interviews(d.interviews);
+    $('#cntRec').text(d.recruiters.length); $('#cntCli').text(d.clients.length); $('#cntAge').text(d.ageing.length);
+    grid('repRecruiters', funnelTable(d.recruiters, 'Recruiter'), d.recruiters.length, 'recruiters');
+    grid('repClients', funnelTable(d.clients, 'Submitted to'), d.clients.length, 'clients');
+    grid('repAgeing', ageingTable(d.ageing), d.ageing.length, 'requirements');
+    Object.keys(grids).forEach(fit);
+    $('[data-export="months"]').html(exportLink('months'));
+    syncExport();
   }
   function load() {
-    $('#reports .panel').addClass('loading');
+    $('#reports .panel, #reports .kpis').addClass('loading');
     ATS.get('ajax/reports.php', { action: 'data', from: $('#repFrom').val(), to: $('#repTo').val() }).done(render)
-      .always(function () { $('#reports .panel').removeClass('loading'); });
+      .always(function () { $('#reports .panel, #reports .kpis').removeClass('loading'); });
   }
+
+  /** Tabs inside a panel. */
+  $(document).on('click', '#reports .dp .dtabs [data-tab]', function () {
+    var $b = $(this), $p = $b.closest('.dp');
+    $b.addClass('on').attr('aria-selected', 'true').siblings().removeClass('on').attr('aria-selected', 'false');
+    $p.find('.dtab-pane').prop('hidden', true);
+    $('#' + $b.data('tab')).prop('hidden', false);
+    if ($p.hasClass('a-month')) { $('#monthMeta').prop('hidden', $b.data('tab') !== 'repMonth'); $('#funnelMeta').prop('hidden', $b.data('tab') !== 'repFunnel'); $('[data-export="months"]').prop('hidden', $b.data('tab') !== 'repMonth'); }
+    if ($p.hasClass('a-tables')) { syncExport(); if (grids[$b.data('tab')]) { grids[$b.data('tab')].columns.adjust(); fit($b.data('tab')); } }
+  });
+
   $(function () {
     preset('90');
-    $('#repFrom,#repTo').on('change', function () { $('#repPreset').val(''); load(); });
-    $('#repPreset').on('change', function () { if (this.value) { preset(this.value); load(); } });
+    $('#repFrom,#repTo').on('change', function () { $('.rep-presets button').removeClass('on'); load(); });
+    $('.rep-presets').on('click', 'button', function () {
+      $(this).addClass('on').siblings().removeClass('on');
+      preset(String($(this).data('preset'))); load();
+    });
     load();
   });
 })(jQuery);

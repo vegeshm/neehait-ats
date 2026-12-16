@@ -82,6 +82,13 @@ function report_data(array $params): array
     };
 
     $totals = report_rates($q('SELECT ' . report_funnel_cols() . " FROM ($base) b", $bind))[0];
+    // v1.9.42: the same funnel for the previous period of the same length, for the trend chips
+    $len = (int) round((strtotime($to) - strtotime($from)) / 86400) + 1;
+    $prevTo = date('Y-m-d', strtotime($from . ' -1 day'));
+    $prevFrom = date('Y-m-d', strtotime($prevTo . ' -' . ($len - 1) . ' days'));
+    $prev = report_rates($q('SELECT ' . report_funnel_cols() . " FROM ($base) b", [$prevFrom, $prevTo]))[0];
+    $prev['from'] = $prevFrom;
+    $prev['to'] = $prevTo;
 
     $byRecruiter = report_rates($q('SELECT COALESCE(u.full_name, \'Unassigned\') AS name, b.recruiter_id AS id, ' . report_funnel_cols() . ",
                                            COUNT(DISTINCT b.requirement_id) AS requirements
@@ -146,7 +153,7 @@ function report_data(array $params): array
                   WHERE r.deleted_at IS NULL AND r.status = 'Active'$reqScope
                   ORDER BY submissions = 0 DESC, r.created_at ASC LIMIT 1000", []);
 
-    return ['from' => $from, 'to' => $to, 'scope' => $scope, 'totals' => $totals, 'recruiters' => $byRecruiter, 'clients' => $byClient,
+    return ['from' => $from, 'to' => $to, 'scope' => $scope, 'totals' => $totals, 'prev' => $prev, 'days' => $len, 'recruiters' => $byRecruiter, 'clients' => $byClient,
             'months' => $byMonth, 'interviews' => $iv, 'requirements' => $reqStats, 'ageing' => $ageing];
 }
 
