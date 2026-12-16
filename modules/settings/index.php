@@ -8,6 +8,70 @@ $v = fn($k, $d = '') => e(setting($k, $d));
 $dis = $canEdit ? '' : ' disabled';
 require APP_ROOT . '/includes/header.php';
 ?>
+<?php if (is_admin()): $hasLogo = logo_file() !== null; $bg = logo_bg(); ?>
+<?php /* v1.9.45: company logo, administrators only. Shown in the top header bar and on the sign-in page. */ ?>
+<div class="panel" id="logoPanel">
+  <h3>Company logo</h3>
+  <div class="logo-set">
+    <div class="logo-preview">
+      <span class="tb-chip is-loaded<?= $bg === 'light' ? ' is-light' : '' ?>" id="logoPreview"><img class="tb-logo" src="<?= e(logo_url()) ?>" alt="Current logo"></span>
+      <span class="info" id="logoSource"><?= $hasLogo ? 'Your uploaded logo' : 'Default website logo' ?></span>
+    </div>
+    <div class="logo-controls">
+      <label>Upload a new logo<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
+        <span class="hint">PNG, JPG or WebP, up to 2 MB. A wide logo about 3 to 4 times wider than it is tall fits best (for example 480 × 130 px). A transparent PNG looks best.</span></label>
+      <label>Background behind the logo
+        <select id="logoBg">
+          <option value="navy" <?= $bg === 'navy' ? 'selected' : '' ?>>Navy (for a white logo)</option>
+          <option value="light" <?= $bg === 'light' ? 'selected' : '' ?>>White (for a coloured logo)</option>
+        </select></label>
+      <div class="actions" style="justify-content:flex-start">
+        <button class="primary" type="button" id="logoUpload">Upload logo</button>
+        <button class="secondary" type="button" id="logoReset"<?= $hasLogo ? '' : ' hidden' ?>>Use default logo</button>
+      </div>
+    </div>
+  </div>
+  <p class="info" style="margin-top:6px">The logo shows in the top header bar on every page and on the sign-in page. The sign-in page always shows it on its navy panel.</p>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var $ = window.jQuery, $prev = $('#logoPreview'), $head = $('#tbChip');
+  function failed(x) { if (x.status === 422) ATS.toast((x.responseJSON || {}).message || 'Please check the file and try again.', 'error'); }
+  function show(url, bg) {
+    [$prev, $head].forEach(function ($c) {
+      if (!$c.length) return;
+      if (bg) $c.toggleClass('is-light', bg === 'light');
+      if (url) {
+        $c.removeClass('is-fallback');
+        var $img = $c.find('img.tb-logo');
+        if (!$img.length) $img = $('<img class="tb-logo" alt="">').prependTo($c);
+        $img.attr('src', url);
+      }
+    });
+  }
+  $('#logoUpload').on('click', function () {
+    var f = $('#logoFile')[0].files[0], $b = $(this);
+    if (!f) { ATS.toast('Choose an image file first.', 'warn'); return; }
+    if (f.size > 2 * 1024 * 1024) { ATS.toast('The logo must be 2 MB or smaller.', 'warn'); return; }
+    var fd = new FormData(); fd.append('action', 'upload'); fd.append('logo', f);
+    ATS.busy($b, true);
+    ATS.post('ajax/logo.php', fd).done(function (r) {
+      show(r.url); $('#logoSource').text('Your uploaded logo'); $('#logoReset').prop('hidden', false); $('#logoFile').val(''); ATS.toast(r.message);
+    }).fail(failed).always(function () { ATS.busy($b, false); });
+  });
+  $('#logoBg').on('change', function () {
+    var bg = this.value;
+    ATS.post('ajax/logo.php', { action: 'background', logo_bg: bg }).done(function (r) { show(null, r.logo_bg); ATS.toast(r.message); });
+  });
+  $('#logoReset').on('click', function () {
+    var $b = $(this); ATS.busy($b, true);
+    ATS.post('ajax/logo.php', { action: 'reset' }).done(function (r) {
+      show(r.url, r.logo_bg); $('#logoBg').val('navy'); $('#logoSource').text('Default website logo'); $b.prop('hidden', true); ATS.toast(r.message);
+    }).always(function () { ATS.busy($b, false); });
+  });
+});
+</script>
+<?php endif; ?>
 <form class="panel" data-ajax="<?= e(url('ajax/settings.php')) ?>" id="settingsForm">
   <h3>Branding</h3>
   <div class="fields">

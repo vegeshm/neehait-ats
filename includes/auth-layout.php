@@ -28,7 +28,7 @@ function auth_foot(): void
   </div></div>
   <div class="auth-art">
     <div class="auth-art-brand">
-      <img class="auth-logo" src="https://neehaitservices.com/images/logo.png" alt="<?= e(setting('company_name', 'Neeha IT Services')) ?>">
+      <img class="auth-logo" src="<?= e(logo_url()) ?>" alt="<?= e(setting('company_name', 'Neeha IT Services')) ?>">
       <h1>Applicant Tracking System</h1>
       <p>Manage requirements, track candidates and follow up on submissions.</p>
     </div>

@@ -1229,3 +1229,15 @@ nav a.navlink.active{background:linear-gradient(90deg,#2f6fe0,#2258c4);box-shado
   .tb-company small{display:none}
 }
 @media(prefers-reduced-motion:reduce){.tb-chip .tb-logo,.tb-chip-txt{transition:none}}
+
+/* ---------------- v1.9.45: administrator can change the logo (Settings -> Company logo) ---------------- */
+.tb-chip.is-light{background:#fff;border:1px solid #dbe3ee;box-shadow:none}
+.tb-chip.is-light .tb-chip-txt{color:#10233e}
+#logoPanel .logo-set{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
+#logoPanel .logo-preview{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 22px;border:1px dashed #cfd9e7;border-radius:12px;background:#f6f8fc}
+#logoPanel .logo-preview .tb-chip{flex:none;width:180px;height:54px;padding:8px 14px}
+#logoPanel .logo-controls{display:grid;gap:12px;max-width:520px}
+#logoPanel .logo-controls label{display:flex;flex-direction:column;gap:6px}
+#logoPanel .logo-set>*{min-width:0}
+#logoPanel input,#logoPanel select{width:100%;max-width:100%;min-width:0}
+@media(max-width:700px){#logoPanel .logo-set{grid-template-columns:minmax(0,1fr);gap:16px}}

@@ -230,3 +230,38 @@ function log_delete_ids(): array
     }
     return $ids;
 }
+
+/* ---------------- v1.9.45: company logo (an administrator can upload it in Settings) ---------------- */
+
+const LOGO_DEFAULT_URL = 'https://neehaitservices.com/images/logo.png';
+const LOGO_TYPES = ['png' => 'image/png', 'jpg' => 'image/jpeg', 'webp' => 'image/webp'];
+
+/** Folder for the uploaded logo: uploads/branding (not reachable from the web; logo.php serves it). */
+function logo_dir(): string
+{
+    return dirname(UPLOAD_DIR) . '/branding';
+}
+
+/** Full path of the uploaded logo, or null when none is set / the file is missing. */
+function logo_file(): ?string
+{
+    $f = basename((string) setting('logo_file', ''));
+    if ($f === '' || !isset(LOGO_TYPES[strtolower(pathinfo($f, PATHINFO_EXTENSION))])) {
+        return null;
+    }
+    $path = logo_dir() . '/' . $f;
+    return is_file($path) ? $path : null;
+}
+
+/** Address of the logo to show: the uploaded one (with a cache-busting version) or the default website logo. */
+function logo_url(): string
+{
+    $path = logo_file();
+    return $path ? url('logo.php') . '?v=' . filemtime($path) : LOGO_DEFAULT_URL;
+}
+
+/** Background behind the logo in the header chip: navy (for white logos) or light (for coloured logos). */
+function logo_bg(): string
+{
+    return setting('logo_bg', 'navy') === 'light' ? 'light' : 'navy';
+}

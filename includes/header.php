@@ -36,8 +36,9 @@ $initials = strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), arra
 <div class="topbar" role="banner">
   <a class="tb-brand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($company) ?>">
     <?php /* v1.9.44: fixed-size navy chip (matches the brand reference) so nothing moves while the logo loads;
-             the logo fades in once loaded, and if it cannot load the chip shows "NEEHA" instead. */ ?>
-    <span class="tb-chip" aria-hidden="true"><img class="tb-logo" src="https://neehaitservices.com/images/logo.png" alt="" width="116" height="30" decoding="async" onload="this.parentNode.classList.add('is-loaded')" onerror="this.parentNode.classList.add('is-fallback');this.remove()"><span class="tb-chip-txt">NEEHA</span></span>
+             the logo fades in once loaded, and if it cannot load the chip shows "NEEHA" instead.
+             v1.9.45: the logo is the one an administrator uploaded in Settings (or the default website logo). */ ?>
+    <span class="tb-chip<?= logo_bg() === 'light' ? ' is-light' : '' ?>" id="tbChip" aria-hidden="true"><img class="tb-logo" src="<?= e(logo_url()) ?>" alt="" width="116" height="30" decoding="async" onload="this.parentNode.classList.add('is-loaded')" onerror="this.parentNode.classList.add('is-fallback');this.remove()"><span class="tb-chip-txt">NEEHA</span></span>
     <span class="tb-company"><b><?= e($company) ?></b><small><?= e($appName) ?></small></span>
   </a>
   <div class="tb-right">
