@@ -4,6 +4,7 @@
  * v1.9.34: Hide / show button. Hidden (collapsed) = icons only, the menu name shows on mouse over;
  * shown = icon + name. The choice is remembered in this browser (localStorage "ats.sidebar").
  * v1.9.35: company, user and Sign out moved from the menu foot to the top header bar (includes/header.php).
+ * v1.9.50: company logo at the top of the menu (moved from the top header bar).
  * v1.9.43: menu grouped under headings (Overview, Recruitment, Reporting, Administration); a heading shows only
  *          when the user can open at least one of its items. My Profile removed (it is in the top-right user menu).
  */
@@ -64,6 +65,9 @@ $mark = strtoupper(mb_substr(trim($appName), 0, 1)) ?: 'N';
 <aside id="sidebar">
   <div class="sb-head">
     <a class="sb-brand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($appName) ?>">
+      <?php /* v1.9.50: the company logo sits here (moved from the header). The letter badge shows when the menu is
+               collapsed, and the badge + name show if the logo cannot load. */ ?>
+      <img class="sb-logo<?= logo_bg() === 'light' ? ' is-light' : '' ?>" id="sbLogo" src="<?= e(logo_url()) ?>" alt="<?= e(setting('company_name', 'Neeha IT Services')) ?>" onerror="this.parentNode.classList.add('no-logo');this.remove()">
       <span class="sb-mark" aria-hidden="true"><?= e($mark) ?></span>
       <span class="sb-name"><?= e($parts[0]) ?><?php if (isset($parts[1])): ?> <?= e($parts[1]) ?><?php endif; ?></span>
     </a>

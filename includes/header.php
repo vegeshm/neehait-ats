@@ -35,8 +35,7 @@ $initials = strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), arra
 ?>
 <div class="topbar" role="banner">
   <a class="tb-brand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($company) ?>">
-    <?php /* v1.9.48: v1.9.44 chip reverted to the v1.9.43 logo; the image is the one an administrator uploaded in Settings (v1.9.45) or the default */ ?>
-    <img class="tb-logo<?= logo_bg() === 'light' ? ' is-light' : '' ?>" id="tbLogo" src="<?= e(logo_url()) ?>" alt="" onerror="this.remove()">
+    <?php /* v1.9.50: the logo moved to the top of the left menu; the header keeps the company and app name */ ?>
     <span class="tb-company"><b><?= e($company) ?></b><small><?= e($appName) ?></small></span>
   </a>
   <div class="tb-right">

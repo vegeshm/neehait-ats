@@ -1360,3 +1360,19 @@ nav a.navlink.active{background:linear-gradient(90deg,#2f6fe0,#2258c4);box-shado
 #settings .live-bar{background:#10233e;border-color:#0b1a2f}
 @media(max-width:700px){.tb-company b{font-size:16px}}
 @media(max-width:560px){.tb-company b{font-size:15px}}
+
+/* ---------------- v1.9.50: company logo at the top of the left menu (moved from the header) ---------------- */
+.sb-brand{min-width:0;flex:1 1 auto}
+.sb-logo{display:block;height:40px;width:auto;max-width:100%;object-fit:contain;object-position:left center}
+.sb-logo.is-light{background:#fff;padding:4px 8px;border-radius:8px;box-sizing:border-box}
+.sb-brand .sb-mark,.sb-brand .sb-name{display:none}
+.sb-brand.no-logo .sb-mark{display:inline-flex}
+.sb-brand.no-logo .sb-name{display:block}
+@media(min-width:901px){
+  /* collapsed menu: the logo is too wide, so the letter badge stands in for it, above the Show button */
+  html.sb-collapsed .sb-head{flex-direction:column;gap:10px}
+  html.sb-collapsed .sb-brand{display:flex;flex:none;justify-content:center}
+  html.sb-collapsed .sb-brand .sb-logo,html.sb-collapsed .sb-brand .sb-name{display:none}
+  html.sb-collapsed .sb-brand .sb-mark{display:inline-flex}
+}
+@media(max-width:900px){.sb-logo{height:34px;max-width:200px}}

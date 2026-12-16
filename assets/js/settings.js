@@ -9,7 +9,7 @@
   $('[name=app_name]').on('input', function () { $('#liveApp').text(this.value || 'App name'); });
 
   /* ---------- Company logo (v1.9.45, administrators only) ---------- */
-  // v1.9.48: the preview chip on this card, plus the header logo and the live preview (both plain images again)
+  // v1.9.48: the preview chip on this card, plus the logo at the top of the left menu (v1.9.50)
   function show(url, bg) {
     var $c = $('#logoPreview');
     if (bg) $c.toggleClass('is-light', bg === 'light');
@@ -19,7 +19,7 @@
       if (!$img.length) $img = $('<img class="tb-logo" alt="">').prependTo($c);
       $img.attr('src', url);
     }
-    $('#tbLogo, #liveLogo').each(function () {
+    $('#sbLogo').each(function () {
       if (bg) $(this).toggleClass('is-light', bg === 'light');
       if (url) $(this).attr('src', url);
     });
