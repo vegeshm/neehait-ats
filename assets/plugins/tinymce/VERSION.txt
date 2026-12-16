@@ -1,0 +1,1 @@
+TinyMCE 7.9.3 (GPL-2.0-or-later), self-hosted. Source: npm package tinymce@7.9.3. Only the files the ATS uses are included.

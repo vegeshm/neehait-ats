@@ -1,0 +1,38 @@
+# Secrets: real config files stay on each server only.
+# Copy config/config.example.php -> config/config.php and config/mail.example.php -> config/mail.php
+/config/config.php
+/config/mail.php
+.env
+.env.*
+*.pem
+*.key
+
+# User data (resumes, client JDs) - never commit
+/uploads/resumes/*
+!/uploads/resumes/.htaccess
+!/uploads/resumes/.keep
+/uploads/client-jd/*
+!/uploads/client-jd/.htaccess
+
+# Logs
+/logs/*
+!/logs/.htaccess
+!/logs/.keep
+
+# Backups / dumps / archives
+*.bak
+*.zip
+*.tar.gz
+*.sql.gz
+/database/backups/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Claude local settings
+.claude/settings.local.json
+!/uploads/client-jd/.keep
