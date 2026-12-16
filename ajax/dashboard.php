@@ -17,6 +17,33 @@ $stats = [
     'interview_selected'  => can('submissions') ? $count("SELECT COUNT(*) FROM submissions s WHERE s.deleted_at IS NULL AND s.status IN ('Interview','Selected')" . $own('s')) : null,
 ];
 
+// v1.9.39: trend for each count card - weekly counts for the last 8 weeks (sparkline)
+// and the last 30 days compared with the 30 days before (the up/down % on the card)
+$trend = function (string $from, string $col, string $where) {
+    $row = db()->query("SELECT SUM($col >= CURDATE() - INTERVAL 29 DAY) AS cur,
+                               SUM($col >= CURDATE() - INTERVAL 59 DAY AND $col < CURDATE() - INTERVAL 29 DAY) AS prev
+                        FROM $from WHERE $col >= CURDATE() - INTERVAL 59 DAY AND $where")->fetch();
+    $wk = db()->query("SELECT FLOOR(DATEDIFF(CURDATE(), $col) / 7) AS w, COUNT(*) AS n
+                       FROM $from WHERE $col >= CURDATE() - INTERVAL 55 DAY AND $where GROUP BY w")->fetchAll(PDO::FETCH_KEY_PAIR);
+    $series = [];
+    for ($w = 7; $w >= 0; $w--) {
+        $series[] = (int) ($wk[$w] ?? 0);
+    }
+    return ['cur' => (int) ($row['cur'] ?? 0), 'prev' => (int) ($row['prev'] ?? 0), 'series' => $series];
+};
+$trends = [];
+if (can('requirements')) {
+    $trends['active_requirements'] = $trend('requirements r', 'r.created_at', 'r.deleted_at IS NULL' . $own('r'));
+}
+if (can('candidates')) {
+    $trends['candidates'] = $trend('candidates c', 'c.created_at', 'c.deleted_at IS NULL' . $own('c'));
+}
+if (can('submissions')) {
+    $trends['submissions'] = $trend('submissions s', 's.submitted_at', 's.deleted_at IS NULL' . $own('s'));
+    $trends['interview_selected'] = $trend('submission_history h JOIN submissions s ON s.id = h.submission_id', 'h.created_at',
+        "s.deleted_at IS NULL AND h.new_status IN ('Interview','Selected')" . $own('s'));
+}
+
 $pipeline = [];
 $monthly = [];
 if (can('submissions')) {
@@ -68,5 +95,5 @@ if (!sees_all() || $scope > 0) {
 $st = db()->prepare($sql . ' ORDER BY a.id DESC LIMIT 8');
 $st->execute($bind);
 
-json_ok(['stats' => $stats, 'pipeline' => $pipeline, 'monthly' => $monthly, 'followups' => $followups, 'activity' => $st->fetchAll(),
+json_ok(['stats' => $stats, 'trends' => $trends, 'pipeline' => $pipeline, 'monthly' => $monthly, 'followups' => $followups, 'activity' => $st->fetchAll(),
          'interviews' => $interviews, 'awaiting_feedback' => $awaiting, 'to_contact' => $toContact]);

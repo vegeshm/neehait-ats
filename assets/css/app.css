@@ -731,40 +731,145 @@ a.icon-btn{text-decoration:none}
 }
 .tb-menu-head small:last-child{white-space:normal}
 
-/* ---------------- v1.9.36: compact Dashboard (smaller cards, charts and lists, tighter spacing) ---------------- */
-main:has(#dashboard) header.top{margin-bottom:14px}
-main:has(#dashboard) header.top h2{font-size:23px;margin-bottom:2px}
-#dashboard .grid{gap:12px;margin:0 0 14px}
-#dashboard .card{padding:11px 16px;border-radius:12px}
-#dashboard .card .muted{font-size:13px}
-#dashboard .card strong{font-size:24px;margin-top:2px;line-height:1.2}
-#dashboard .panel{padding:14px 16px;margin-bottom:14px;border-radius:12px}
-#dashboard .panel h3,#dashboard .panel-head h3{font-size:15px;margin:0 0 10px}
-#dashboard .panel h3 .info{font-weight:400;margin-left:4px}
-#dashboard .panel-head{align-items:center}
-#dashboard .panel-head h3{margin-bottom:10px}
+/* ---------------- v1.9.39: one-screen Dashboard (KPI cards with trends, charts, tabs) ---------------- */
 .dash-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:14px}
 .dash-row>.panel{margin-bottom:0!important;min-width:0}
-#dashboard .chartbox{height:180px}
-#dashboard .dash-scroll{max-height:270px;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+@media(max-width:700px){.dash-row{grid-template-columns:1fr}}
+main:has(#dashboard) header.top{margin-bottom:14px}
+main:has(#dashboard) header.top h2{font-size:23px;margin-bottom:0}
+#dashboard.dash2{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#dashboard .kpis,#dashboard .a-trend,#dashboard .a-table{grid-column:1/-1}
+#dashboard .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+#dashboard .kpi{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ico label label" "ico num spark" "trend trend chip";align-items:center;column-gap:12px;row-gap:0;overflow:hidden;padding:12px 16px 11px 18px;background:#fff;border:1px solid #e3e9f2;border-radius:14px;box-shadow:0 4px 16px #18345c08;color:#1c2940;text-decoration:none;transition:transform .15s,box-shadow .15s,border-color .15s}
+#dashboard .kpi:hover,#dashboard .kpi:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px #18345c14;border-color:#c9d8ee}
+#dashboard .kpi:focus-visible{outline:2px solid #1758ba;outline-offset:2px}
+#dashboard .kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--k,#1758ba)}
+#dashboard .kpi.k0{--k:#1758ba;--kb:#e9f1fd}
+#dashboard .kpi.k1{--k:#0f8a8a;--kb:#e3f5f4}
+#dashboard .kpi.k2{--k:#5b4fd6;--kb:#eeecfc}
+#dashboard .kpi.k3{--k:#c26a06;--kb:#fdf1e2}
+#dashboard .kpi-ico{grid-area:ico;align-self:center;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--kb);color:var(--k)}
+#dashboard .kpi-ico svg{width:22px;height:22px}
+#dashboard .kpi-label{grid-area:label;font-size:12.5px;font-weight:600;color:#61718a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dashboard .kpi-chip{grid-area:chip;justify-self:end;margin-top:6px;padding-top:6px;border-top:1px dashed #e3e9f2;padding-left:8px}
+#dashboard .kpi strong{grid-area:num;font-size:28px;line-height:1.15;font-weight:700;color:#10233e;letter-spacing:-.01em;margin:0}
+#dashboard .kpi-spark{grid-area:spark;width:96px;height:30px;overflow:visible}
+#dashboard .kpi-trend{grid-area:trend;margin-top:6px;padding-top:6px;border-top:1px dashed #e3e9f2;font-size:11.5px;color:#6e7c92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dashboard .kpi-trend b{color:#1c2940}
+#dashboard .sp-line{fill:none;stroke:var(--k);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+#dashboard .sp-area{fill:var(--kb);opacity:.9}
+#dashboard .chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.5;white-space:nowrap}
+#dashboard .chip.up{background:#e5f8ed;color:#167a46}
+#dashboard .chip.down{background:#fdecec;color:#b42318}
+#dashboard .chip.flat{background:#eef2f7;color:#61718a}
+
+#dashboard .dp{display:flex;flex-direction:column;min-width:0;min-height:0;margin:0;padding:14px 16px;border-radius:14px}
+#dashboard .dp-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;flex:0 0 auto}
+#dashboard .dp-head h3{font-size:15px;margin:0}
+#dashboard .dp-head h3 .info{font-weight:400;margin-left:4px}
+#dashboard .dp-meta{font-size:12px;color:#6e7c92;display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+#dashboard .dp-meta b{color:#10233e}
+#dashboard .dp-body{flex:1 1 auto;min-height:0;max-height:340px;overflow:auto;padding-right:4px;scrollbar-width:thin}
+#dashboard .dp-body.chart-fill{position:relative;overflow:hidden;height:230px;padding:0}
+#dashboard .dp-all{font-weight:600;text-decoration:none}
+#dashboard .dp-foot{flex:0 0 auto;display:block;margin-top:8px;padding-top:8px;border-top:1px solid #eef2f7;font-size:12px;font-weight:600;text-decoration:none}
+#dashboard .dp-foot[hidden]{display:none}
+#dashboard .dash-empty{margin:6px 0;font-size:13px}
+#dashboard .dash-note{margin:0 0 2px}
+
+#dashboard .dtabs{display:inline-flex;gap:3px;padding:3px;border-radius:10px;background:#f1f5fb;max-width:100%;overflow-x:auto}
+#dashboard .dtabs button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:6px 11px;border-radius:8px;font-size:13px;font-weight:600;color:#61718a;white-space:nowrap}
+#dashboard .dtabs button:hover{color:#10233e}
+#dashboard .dtabs button.on{background:#fff;color:#10233e;box-shadow:0 1px 4px #18345c1f}
+#dashboard .dtabs button:focus-visible{outline:2px solid #1758ba;outline-offset:1px}
+#dashboard .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#e3e9f2;color:#43536b;font-size:11px;line-height:18px;text-align:center}
+#dashboard .dtabs button.on .cnt{background:#1758ba;color:#fff}
+#dashboard .cnt.alert{background:#fdecec;color:#b42318}
+
+#dashboard .pipe{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;justify-content:space-between;gap:3px;min-height:100%}
+#dashboard .pipe li{display:grid;grid-template-columns:88px minmax(0,1fr) 60px;align-items:center;gap:8px;font-size:12.5px;line-height:17px}
+#dashboard .pipe-l{color:#43536b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#dashboard .pipe-bar{height:9px;border-radius:5px;background:#eef2f7;overflow:hidden}
+#dashboard .pipe-bar i{display:block;height:100%;min-width:2px;border-radius:5px;background:#1758ba;transition:width .5s ease}
+#dashboard .pipe li.good .pipe-bar i{background:#16a34a}
+#dashboard .pipe li.mute .pipe-bar i{background:#b8c4d6}
+#dashboard .pipe-n{text-align:right;white-space:nowrap}
+#dashboard .pipe-n b{color:#10233e}
+#dashboard .pipe-n small{font-size:11px}
+
+#dashboard .act-list{list-style:none;margin:0;padding:0;font-size:12.5px}
+#dashboard .act-list li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid #eef2f7;line-height:1.4}
+#dashboard .act-list li:last-child{border-bottom:0}
+#dashboard .act-list .info{display:block;margin-top:1px}
+#dashboard .act-dot{flex:0 0 8px;width:8px;height:8px;margin-top:6px;border-radius:50%;background:#8a99ae;box-shadow:0 0 0 3px #f1f5fb}
+#dashboard .act-requirements .act-dot{background:#1758ba}
+#dashboard .act-candidates .act-dot{background:#0f8a8a}
+#dashboard .act-submissions .act-dot{background:#5b4fd6}
+#dashboard .act-clients .act-dot{background:#c26a06}
+
 #dashboard .timeline{font-size:12.5px}
-#dashboard .timeline li{padding:6px 0;line-height:1.4}
+#dashboard .timeline li{padding:7px 0;line-height:1.4}
 #dashboard .dash-item .contact-btn{width:26px;height:26px}
 #dashboard .dash-item .contact-btn svg{width:14px;height:14px}
 #dashboard .dash-item .contact-btns{gap:4px}
 #dashboard .dash-sub{margin:10px 0 2px;font-size:13px}
-#dashboard #toContact>p.info{margin:-4px 0 4px!important}
 #dashboard table{font-size:12.5px}
 #dashboard th,#dashboard td{padding:7px 8px}
-#dashboard th{font-size:11.5px}
+#dashboard th{font-size:11.5px;position:sticky;top:0;z-index:1}
+#dashboard .tablewrap{overflow:visible}
 #dashboard .tag,#dashboard .pill{padding:3px 7px;font-size:11.5px}
 #dashboard .role-hl{font-size:11.5px}
 #dashboard td select{padding:4px 6px;font-size:12px}
-#dashboard .pager{margin-top:8px}
 #dashboard .icon-btn{width:28px;height:28px}
+@media(min-width:1500px){#dashboard .row-links.row-links-grid{display:flex;flex-wrap:nowrap;gap:4px}}
+#dashboard td .role-hl{margin-top:2px;white-space:nowrap}
+@media(max-width:1500px){#dashboard .dtabs button{padding:6px 8px;font-size:12.5px;gap:5px}}
+@media(max-width:1400px){#dashboard .a-agenda .dtabs{display:flex;width:100%}#dashboard .a-agenda .dtabs button{flex:1 1 auto;justify-content:center;padding:5px 4px;font-size:11.5px;gap:3px}#dashboard .cnt{min-width:18px;padding:0 5px}#dashboard .kpi-spark{width:64px}#dashboard .kpi{column-gap:10px;padding-right:12px}}
 #dashboard .contact-btn{width:26px;height:26px}
+
+/* Desktop: the whole Dashboard fits the screen - no page scrolling; a long list scrolls inside its own box */
+@media(min-width:1100px) and (min-height:620px){
+  main:has(#dashboard.dash2){display:flex;flex-direction:column;height:100vh;padding-bottom:10px}
+  main:has(#dashboard.dash2) .topbar{margin-bottom:16px}
+  main:has(#dashboard.dash2) .footer{margin-top:8px;flex:0 0 auto}
+  #dashboard.dash2{flex:1 1 auto;min-height:0;grid-template-columns:minmax(0,4.6fr) minmax(0,3fr) minmax(0,4.4fr);grid-template-rows:auto minmax(0,.9fr) minmax(0,1.1fr);
+    grid-template-areas:"kpi kpi kpi" "trend pipe agenda" "table table activity"}
+  #dashboard.dash2.no-subs{grid-template-areas:"kpi kpi kpi" "table table agenda" "table table activity";grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}
+  #dashboard .kpis{grid-area:kpi}
+  #dashboard .a-trend{grid-area:trend}
+  #dashboard .a-pipe{grid-area:pipe}
+  #dashboard .a-agenda{grid-area:agenda}
+  #dashboard .a-table{grid-area:table}
+  #dashboard .a-activity{grid-area:activity}
+  #dashboard .dp-body{max-height:none}
+  .app:has(#dashboard.dash2) aside{position:sticky;top:0;height:100vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#2a4569 transparent}
+  html.sb-collapsed .app:has(#dashboard.dash2) aside{overflow:visible}
+  #dashboard .dp-body.chart-fill{height:auto}
+}
+@media(min-width:1100px) and (max-height:900px){
+  html.sb-collapsed .app:has(#dashboard.dash2) nav a.navlink{padding-top:8px;padding-bottom:8px;margin:3px 0}
+}
+@media(min-width:1100px) and (max-height:720px){
+  html.sb-collapsed .app:has(#dashboard.dash2) nav a.navlink{padding-top:6px;padding-bottom:6px;margin:2px 0}
+  html.sb-collapsed .app:has(#dashboard.dash2) nav{margin-top:16px}
+}
+@media(min-width:1100px) and (max-height:760px){
+  #dashboard .kpi{padding:10px 14px 9px}
+  #dashboard .kpi strong{font-size:24px}
+  #dashboard .kpi-ico{width:38px;height:38px}
+  #dashboard .kpi-trend,#dashboard .kpi-chip{margin-top:4px;padding-top:4px}
+  main:has(#dashboard.dash2) header.top h2{font-size:20px}
+  #dashboard.dash2,#dashboard .kpis{gap:10px}
+  #dashboard .dp{padding:11px 14px}
+  main:has(#dashboard.dash2) header.top{margin-bottom:10px}
+  main:has(#dashboard.dash2) .topbar{margin-bottom:12px}
+}
 @media(max-width:700px){
-  #dashboard .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .dash-row{grid-template-columns:1fr}
-  #dashboard .dash-scroll{max-height:300px}
+  #dashboard.dash2{grid-template-columns:1fr}
+  #dashboard .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #dashboard .kpi{grid-template-columns:auto minmax(0,1fr);grid-template-areas:"ico chip" "label label" "num num" "trend trend";row-gap:4px}
+  #dashboard .kpi-chip{margin:0;padding:0;border:0}
+  #dashboard .kpi-spark{display:none}
+  #dashboard .kpi-trend{white-space:normal}
+  #dashboard .kpi strong{font-size:24px}
 }
