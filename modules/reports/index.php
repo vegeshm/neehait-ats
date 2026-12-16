@@ -2,7 +2,7 @@
 require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_login();
 require_perm('reports', 'view');
-$page = ['key' => 'reports', 'title' => 'Reports', 'chart' => true, 'scripts' => ['reports.js'],
+$page = ['key' => 'reports', 'title' => 'Reports', 'chart' => true, 'datatables' => true, 'scripts' => ['reports.js'],
          'subtitle' => sees_all() && empty($_SESSION['view_as']) ? 'Submissions, interviews and placements for the whole team' : 'Your submissions, interviews and placements',
          'config' => ['canExport' => can('reports', 'export'), 'team' => sees_all() && empty($_SESSION['view_as'])]];
 require APP_ROOT . '/includes/header.php';

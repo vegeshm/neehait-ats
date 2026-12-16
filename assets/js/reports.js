@@ -1,7 +1,7 @@
 /* Reports page (v1.8.0): period picker, funnel cards, charts and tables. */
 (function ($) {
   'use strict';
-  var ATS = window.ATS, esc = ATS.esc, cfg = ATS.config || {}, charts = {}, last = null;
+  var ATS = window.ATS, esc = ATS.esc, cfg = ATS.config || {}, charts = {}, last = null, ageDT = null;
   var pad = function (n) { return (n < 10 ? '0' : '') + n; };
   var ymd = function (d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
 
@@ -37,6 +37,28 @@
         scales: { y: { beginAtZero: true, ticks: { precision: 0, color: '#6e7c92' }, grid: { color: '#eef2f7' } }, x: { ticks: { color: '#6e7c92' }, grid: { display: false } } } }
     });
   }
+  /* v1.9.41: Open Requirements as a DataTable, 5 rows per page, server order kept
+     (no submissions first, then oldest). Columns stay sortable on click. */
+  function renderAgeing(rows) {
+    if (ageDT) { ageDT.destroy(); ageDT = null; }
+    if (!rows.length) { $('#repAgeing').html('<p class="muted">No active requirements.</p>'); return; }
+    $('#repAgeing').html('<div class="tablewrap"><table class="report-table ats-dt" id="ageTable"><thead><tr><th>Requirement</th><th>Client</th><th>Age</th><th>Submissions</th><th>At interview or later</th><th>Last submission</th><th></th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td><b>' + esc(r.req_code) + '</b><br><span class="info">' + esc(r.title) + '</span></td><td>' + esc(r.client_name) + '</td>' +
+          '<td data-order="' + (+r.age_days || 0) + '"' + (+r.age_days > 30 ? ' class="danger"' : '') + '>' + esc(r.age_days) + ' days</td>' +
+          '<td data-order="' + (+r.submissions || 0) + '">' + (+r.submissions ? esc(r.submissions) : '<span class="danger">0</span>') + '</td>' +
+          '<td data-order="' + (+r.in_interview || 0) + '">' + esc(r.in_interview) + '</td>' +
+          '<td data-order="' + esc(r.last_submission || '') + '">' + (r.last_submission ? ATS.fmtDate(r.last_submission) : '<span class="muted">—</span>') + '</td>' +
+          '<td class="actions-cell">' + ATS.iconLink('pipeline', 'Pipeline board of this requirement', ATS.url('modules/submissions/board.php?requirement=' + r.id)) + '</td></tr>';
+      }).join('') + '</tbody></table></div>');
+    if (!window.DataTable) return;
+    ageDT = new DataTable('#ageTable', {
+      pageLength: 5, lengthMenu: [5, 10, 25, 50], order: [], autoWidth: false,
+      columnDefs: [{ targets: -1, orderable: false, searchable: false }],
+      language: { search: '', searchPlaceholder: 'Search requirements…', lengthMenu: '_MENU_ per page',
+        info: '_START_–_END_ of _TOTAL_', infoEmpty: 'No matching requirements', infoFiltered: '(filtered from _MAX_)', zeroRecords: 'No matching requirements' }
+    });
+  }
   function render(d) {
     last = d;
     var t = d.totals, rq = d.requirements, iv = d.interviews;
@@ -63,13 +85,7 @@
       '<dt>Still scheduled</dt><dd>' + iv.scheduled + '</dd><dt>Cancelled / no show</dt><dd>' + iv.cancelled + ' / ' + iv.no_show + '</dd>' +
       '<dt>Results</dt><dd>' + (Object.keys(res).length ? Object.keys(res).map(function (k) { return ATS.ivResultTag(k) + ' ' + res[k]; }).join(' &nbsp; ') : '<span class="muted">none recorded</span>') + '</dd></dl>'
       : '<p class="muted">No interviews in this period.</p>');
-    $('#repAgeing').html(d.ageing.length ? '<div class="tablewrap"><table class="report-table"><thead><tr><th>Requirement</th><th>Client</th><th>Age</th><th>Submissions</th><th>At interview or later</th><th>Last submission</th><th></th></tr></thead><tbody>' +
-      d.ageing.map(function (r) {
-        return '<tr><td><b>' + esc(r.req_code) + '</b><br><span class="info">' + esc(r.title) + '</span></td><td>' + esc(r.client_name) + '</td>' +
-          '<td' + (+r.age_days > 30 ? ' class="danger"' : '') + '>' + esc(r.age_days) + ' days</td><td>' + (+r.submissions ? esc(r.submissions) : '<span class="danger">0</span>') + '</td>' +
-          '<td>' + esc(r.in_interview) + '</td><td>' + (r.last_submission ? ATS.fmtDate(r.last_submission) : '<span class="muted">—</span>') + '</td>' +
-          '<td class="actions-cell">' + ATS.iconLink('pipeline', 'Pipeline board of this requirement', ATS.url('modules/submissions/board.php?requirement=' + r.id)) + '</td></tr>';
-      }).join('') + '</tbody></table></div>' : '<p class="muted">No active requirements.</p>');
+    renderAgeing(d.ageing);
     if (cfg.canExport) {
       $('[data-export]').each(function () {
         $(this).html('<a class="secondary btnlink" href="' + esc(ATS.url('ajax/reports.php?' + $.param({ action: 'export', section: $(this).data('export'), from: d.from, to: d.to }))) + '">Export CSV</a>');

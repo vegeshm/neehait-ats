@@ -137,13 +137,14 @@ function report_data(array $params): array
                  'avg_days_to_submit' => $avg($toSub), 'avg_days_to_fill' => $avg($toFill)];
 
     // Ageing: active requirements (today, not limited to the period), oldest first
+    // v1.9.41: up to 1000 rows (was 25); the page shows them 5 per page in a DataTable
     $ageing = $q("SELECT r.id, r.req_code, r.title, c.name AS client_name, r.created_at, DATEDIFF(NOW(), r.created_at) AS age_days,
                          (SELECT COUNT(*) FROM submissions s WHERE s.requirement_id = r.id AND s.deleted_at IS NULL$subScope) AS submissions,
                          (SELECT COUNT(*) FROM submissions s WHERE s.requirement_id = r.id AND s.deleted_at IS NULL AND s.status IN ('Interview','Selected','Joined')$subScope) AS in_interview,
                          (SELECT MAX(s.submitted_at) FROM submissions s WHERE s.requirement_id = r.id AND s.deleted_at IS NULL$subScope) AS last_submission
                   FROM requirements r JOIN clients c ON c.id = r.client_id
                   WHERE r.deleted_at IS NULL AND r.status = 'Active'$reqScope
-                  ORDER BY submissions = 0 DESC, r.created_at ASC LIMIT 25", []);
+                  ORDER BY submissions = 0 DESC, r.created_at ASC LIMIT 1000", []);
 
     return ['from' => $from, 'to' => $to, 'scope' => $scope, 'totals' => $totals, 'recruiters' => $byRecruiter, 'clients' => $byClient,
             'months' => $byMonth, 'interviews' => $iv, 'requirements' => $reqStats, 'ageing' => $ageing];

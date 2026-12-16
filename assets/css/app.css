@@ -981,3 +981,9 @@ dialog .actions{padding-top:14px;border-top:1px solid #edf1f6}
   header.top h2{font-size:21px}
   .viewas select{min-width:0}
 }
+
+/* ---------------- v1.9.41: Reports "Open Requirements" DataTable (5 per page) ---------------- */
+#repAgeing .dt-container .dt-layout-row:first-child{margin:0 0 12px}
+#repAgeing .dt-container .dt-search input{padding:7px 10px;font-size:13px;border:1px solid #d9e1ed;border-radius:8px;min-width:220px;background:#fff}
+#repAgeing .dt-container .dt-search input:focus{border-color:#1758ba;outline:2px solid #1758ba22}
+#repAgeing table.ats-dt.dataTable>tbody>tr>td{vertical-align:middle}
