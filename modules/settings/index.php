@@ -3,84 +3,124 @@ require dirname(__DIR__, 2) . '/includes/bootstrap.php';
 require_login();
 require_perm('settings', 'view');
 $canEdit = can('settings', 'edit');
-$page = ['key' => 'settings', 'title' => 'Settings', 'subtitle' => 'Branding, the client submission rule, security and email'];
+// v1.9.46: trending layout for Branding and Email delivery; the email list is paged (10 a page) with
+// Delete / Bulk delete for administrators only (same as the Email Log page, checked again on the server).
+$page = ['key' => 'settings', 'title' => 'Settings', 'subtitle' => 'Branding, the client submission rule, security and email',
+         'scripts' => ['settings.js'], 'config' => ['canDelete' => is_admin()]];
 $v = fn($k, $d = '') => e(setting($k, $d));
 $dis = $canEdit ? '' : ' disabled';
+$isAdmin = is_admin();
+
+/* ---- Email delivery summary: last 30 days vs the 30 days before, and a 14-day daily trend ---- */
+$mail = null;
+try {
+    $rows = db()->query("SELECT DATE(created_at) AS d, status, COUNT(*) AS n FROM email_logs
+                         WHERE created_at >= CURDATE() - INTERVAL 59 DAY GROUP BY DATE(created_at), status")->fetchAll();
+    $group = fn($s) => $s === 'sent' ? 'sent' : ($s === 'failed' ? 'failed' : 'not_sent');
+    $mail = ['cur' => [], 'prev' => [], 'days' => []];
+    foreach (['all', 'sent', 'failed', 'not_sent'] as $k) {
+        $mail['cur'][$k] = 0; $mail['prev'][$k] = 0; $mail['days'][$k] = array_fill(0, 14, 0);
+    }
+    $today = new DateTimeImmutable('today');
+    foreach ($rows as $r) {
+        $age = (int) $today->diff(new DateTimeImmutable($r['d']))->days;
+        $n = (int) $r['n'];
+        $span = $age < 30 ? 'cur' : 'prev';
+        foreach (['all', $group($r['status'])] as $k) {
+            $mail[$span][$k] += $n;
+            if ($age < 14) {
+                $mail['days'][$k][13 - $age] += $n;
+            }
+        }
+    }
+} catch (PDOException $e) {
+    $mail = null; // migration 004 not imported yet
+}
+/** Small trend line (viewBox 100 x 36) for a KPI card. */
+$spark = function (array $s): string {
+    $max = max(1, max($s));
+    $n = count($s);
+    $pts = [];
+    foreach ($s as $i => $val) {
+        $pts[] = round($i / ($n - 1) * 100, 1) . ',' . round(33 - $val / $max * 28, 1);
+    }
+    $p = implode(' ', $pts);
+    return '<polygon class="sp-area" points="0,36 ' . $p . ' 100,36"/><polyline class="sp-line" points="' . $p . '"/>';
+};
+/** Change against the previous 30 days as a chip; for failures an increase is bad. */
+$chip = function (int $cur, int $prev, bool $upIsBad = false): string {
+    if ($cur === $prev) {
+        return '<span class="chip flat">no change</span>';
+    }
+    $pct = $prev > 0 ? round(abs($cur - $prev) / $prev * 100) . '%' : 'new';
+    $up = $cur > $prev;
+    return '<span class="chip ' . (($up xor $upIsBad) ? 'up' : 'down') . '">' . ($up ? '▲ ' : '▼ ') . $pct . '</span>';
+};
+$icoSvg = fn($path) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $path . '</svg>';
+$mode = mail_mode();
+$modeLabel = ['log' => 'Log only (not delivered)', 'smtp' => 'SMTP', 'mail' => 'PHP mail()'][$mode] ?? $mode;
 require APP_ROOT . '/includes/header.php';
+$hasLogo = logo_file() !== null;
+$bg = logo_bg();
+$company = (string) setting('company_name', 'Neeha IT Services');
+$appNm = (string) setting('app_name', 'NEEHA ATS');
 ?>
-<?php if (is_admin()): $hasLogo = logo_file() !== null; $bg = logo_bg(); ?>
-<?php /* v1.9.45: company logo, administrators only. Shown in the top header bar and on the sign-in page. */ ?>
-<div class="panel" id="logoPanel">
-  <h3>Company logo</h3>
-  <div class="logo-set">
-    <div class="logo-preview">
-      <span class="tb-chip is-loaded<?= $bg === 'light' ? ' is-light' : '' ?>" id="logoPreview"><img class="tb-logo" src="<?= e(logo_url()) ?>" alt="Current logo"></span>
-      <span class="info" id="logoSource"><?= $hasLogo ? 'Your uploaded logo' : 'Default website logo' ?></span>
+<section id="settings" class="set2">
+<form data-ajax="<?= e(url('ajax/settings.php')) ?>" id="settingsForm">
+
+  <?php /* ---------------- Branding ---------------- */ ?>
+  <div class="panel sp" id="brandPanel">
+    <div class="sp-head">
+      <span class="sp-ico" aria-hidden="true"><?= $icoSvg('<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>') ?></span>
+      <div><h3>Branding</h3><small>How your company appears in the header, the sign-in page and emails</small></div>
     </div>
-    <div class="logo-controls">
-      <label>Upload a new logo<input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
-        <span class="hint">PNG, JPG or WebP, up to 2 MB. A wide logo about 3 to 4 times wider than it is tall fits best (for example 480 × 130 px). A transparent PNG looks best.</span></label>
-      <label>Background behind the logo
-        <select id="logoBg">
-          <option value="navy" <?= $bg === 'navy' ? 'selected' : '' ?>>Navy (for a white logo)</option>
-          <option value="light" <?= $bg === 'light' ? 'selected' : '' ?>>White (for a coloured logo)</option>
-        </select></label>
-      <div class="actions" style="justify-content:flex-start">
-        <button class="primary" type="button" id="logoUpload">Upload logo</button>
-        <button class="secondary" type="button" id="logoReset"<?= $hasLogo ? '' : ' hidden' ?>>Use default logo</button>
+    <div class="brand-grid<?= $isAdmin ? '' : ' no-logo' ?>">
+      <?php if ($isAdmin): /* v1.9.45: company logo, administrators only */ ?>
+      <div class="brand-card" id="logoPanel">
+        <div class="brand-card-h">Company logo <span class="tag info-tag" id="logoSource"><?= $hasLogo ? 'Uploaded' : 'Default' ?></span></div>
+        <div class="logo-preview">
+          <span class="tb-chip is-loaded<?= $bg === 'light' ? ' is-light' : '' ?>" id="logoPreview"><img class="tb-logo" src="<?= e(logo_url()) ?>" onerror="this.parentNode.classList.add('is-fallback');this.remove()" alt="Current logo"><span class="tb-chip-txt">NEEHA</span></span>
+        </div>
+        <label class="file-drop">
+          <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp">
+          <span class="file-drop-txt"><b>Choose a logo</b> <span id="logoFileName">PNG, JPG or WebP, up to 2 MB</span></span>
+        </label>
+        <label>Background behind the logo
+          <select id="logoBg">
+            <option value="navy" <?= $bg === 'navy' ? 'selected' : '' ?>>Navy (for a white logo)</option>
+            <option value="light" <?= $bg === 'light' ? 'selected' : '' ?>>White (for a coloured logo)</option>
+          </select></label>
+        <div class="brand-actions">
+          <button class="primary" type="button" id="logoUpload">Upload logo</button>
+          <button class="secondary" type="button" id="logoReset"<?= $hasLogo ? '' : ' hidden' ?>>Use default</button>
+        </div>
+        <p class="hint">A wide logo, about 3 to 4 times wider than tall (for example 480 × 130 px), fits best.</p>
+      </div>
+      <?php endif; ?>
+      <div class="brand-card">
+        <div class="brand-card-h">Names</div>
+        <div class="brand-fields fields">
+          <label>Company name<input name="company_name" value="<?= $v('company_name') ?>" maxlength="120"<?= $dis ?>></label>
+          <label>App name<input name="app_name" value="<?= $v('app_name') ?>" maxlength="60"<?= $dis ?>></label>
+          <label>Sidebar tagline<input name="tagline" value="<?= $v('tagline') ?>" maxlength="120"<?= $dis ?>></label>
+          <label>Page subtitle<input name="page_subtitle" value="<?= $v('page_subtitle') ?>" maxlength="200"<?= $dis ?>></label>
+        </div>
+      </div>
+      <div class="brand-card brand-live">
+        <div class="brand-card-h">Live preview <small class="muted">header bar</small></div>
+        <div class="live-bar">
+          <span class="tb-chip is-loaded<?= $bg === 'light' ? ' is-light' : '' ?>" id="livePreviewChip"><img class="tb-logo" src="<?= e(logo_url()) ?>" onerror="this.parentNode.classList.add('is-fallback');this.remove()" alt=""><span class="tb-chip-txt">NEEHA</span></span>
+          <span class="tb-company"><b id="liveCompany"><?= e($company) ?></b><small id="liveApp"><?= e($appNm) ?></small></span>
+        </div>
+        <p class="hint">Updates as you type. Names are saved with <b>Save settings</b>; the logo is saved as soon as you upload it.</p>
+        <?php if ($canEdit): ?><div class="brand-actions"><button class="primary" type="submit">Save settings</button></div><?php endif; ?>
       </div>
     </div>
   </div>
-  <p class="info" style="margin-top:6px">The logo shows in the top header bar on every page and on the sign-in page. The sign-in page always shows it on its navy panel.</p>
-</div>
-<script>
-document.addEventListener('DOMContentLoaded', function () {
-  var $ = window.jQuery, $prev = $('#logoPreview'), $head = $('#tbChip');
-  function failed(x) { if (x.status === 422) ATS.toast((x.responseJSON || {}).message || 'Please check the file and try again.', 'error'); }
-  function show(url, bg) {
-    [$prev, $head].forEach(function ($c) {
-      if (!$c.length) return;
-      if (bg) $c.toggleClass('is-light', bg === 'light');
-      if (url) {
-        $c.removeClass('is-fallback');
-        var $img = $c.find('img.tb-logo');
-        if (!$img.length) $img = $('<img class="tb-logo" alt="">').prependTo($c);
-        $img.attr('src', url);
-      }
-    });
-  }
-  $('#logoUpload').on('click', function () {
-    var f = $('#logoFile')[0].files[0], $b = $(this);
-    if (!f) { ATS.toast('Choose an image file first.', 'warn'); return; }
-    if (f.size > 2 * 1024 * 1024) { ATS.toast('The logo must be 2 MB or smaller.', 'warn'); return; }
-    var fd = new FormData(); fd.append('action', 'upload'); fd.append('logo', f);
-    ATS.busy($b, true);
-    ATS.post('ajax/logo.php', fd).done(function (r) {
-      show(r.url); $('#logoSource').text('Your uploaded logo'); $('#logoReset').prop('hidden', false); $('#logoFile').val(''); ATS.toast(r.message);
-    }).fail(failed).always(function () { ATS.busy($b, false); });
-  });
-  $('#logoBg').on('change', function () {
-    var bg = this.value;
-    ATS.post('ajax/logo.php', { action: 'background', logo_bg: bg }).done(function (r) { show(null, r.logo_bg); ATS.toast(r.message); });
-  });
-  $('#logoReset').on('click', function () {
-    var $b = $(this); ATS.busy($b, true);
-    ATS.post('ajax/logo.php', { action: 'reset' }).done(function (r) {
-      show(r.url, r.logo_bg); $('#logoBg').val('navy'); $('#logoSource').text('Default website logo'); $b.prop('hidden', true); ATS.toast(r.message);
-    }).always(function () { ATS.busy($b, false); });
-  });
-});
-</script>
-<?php endif; ?>
-<form class="panel" data-ajax="<?= e(url('ajax/settings.php')) ?>" id="settingsForm">
-  <h3>Branding</h3>
-  <div class="fields">
-    <label>App name (second word shows in blue)<input name="app_name" value="<?= $v('app_name') ?>" maxlength="60"<?= $dis ?>></label>
-    <label>Company name<input name="company_name" value="<?= $v('company_name') ?>" maxlength="120"<?= $dis ?>></label>
-    <label>Sidebar tagline<input name="tagline" value="<?= $v('tagline') ?>" maxlength="120"<?= $dis ?>></label>
-    <label>Page subtitle<input name="page_subtitle" value="<?= $v('page_subtitle') ?>" maxlength="200"<?= $dis ?>></label>
-  </div>
-  <h3 style="margin-top:24px">Client submission rule</h3>
+
+  <?php /* ---------------- Other settings (unchanged) ---------------- */ ?>
+  <div class="panel" id="otherSettings">
+  <h3>Client submission rule</h3>
   <div class="fields">
     <label class="wide">Notice shown at the top of the recruitment pages (wrap words in **double asterisks** for bold)<textarea name="submission_rule" rows="3"<?= $dis ?>><?= $v('submission_rule') ?></textarea></label>
     <label class="wide">Recruiter communication template. Placeholders: {client}, {end_client}, {payroll}, {location}<textarea name="recruiter_message" rows="2"<?= $dis ?>><?= $v('recruiter_message') ?></textarea></label>
@@ -176,16 +216,9 @@ document.addEventListener('DOMContentLoaded', function () {
   </div>
   <script>document.querySelector('[name=mail_mode]').addEventListener('change', function () { document.getElementById('smtpBox').hidden = this.value !== 'smtp'; });</script>
   <?php if ($canEdit): ?><div class="actions"><button class="primary" type="submit">Save settings</button></div><?php endif; ?>
+  </div>
 </form>
 
-<?php
-$mailLog = [];
-try {
-    $mailLog = db()->query('SELECT l.*, r.req_code FROM email_logs l LEFT JOIN requirements r ON r.id = l.record_id AND l.module = \'requirements\' ORDER BY l.id DESC LIMIT 50')->fetchAll();
-} catch (PDOException $e) {
-    $mailLog = null; // migration 004 not imported yet
-}
-?>
 <?php if (v19_ready()): $rts = resume_text_status(); ?>
 <div class="panel" id="resumeTextPanel">
   <h3>Resume text search</h3>
@@ -198,43 +231,56 @@ try {
   <?php endif; ?>
 </div>
 <?php endif; ?>
-<div class="panel" id="emailPanel">
-  <h3>Email delivery</h3>
-  <?php if ($canEdit): ?>
-  <p class="muted">Send a test message to your own address (<?= e(current_user()['email']) ?>) with the saved mail settings.</p>
-  <div class="actions" style="justify-content:flex-start"><button class="secondary" type="button" id="testMailBtn">Send test email</button></div>
-  <?php endif; ?>
-  <h4 style="margin-top:18px;font-size:15px">Email log (latest 50)</h4>
-  <?php if ($mailLog === null): ?>
+
+<?php /* ---------------- Email delivery ---------------- */ ?>
+<div class="panel sp" id="emailPanel">
+  <div class="sp-head">
+    <span class="sp-ico" aria-hidden="true"><?= $icoSvg('<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>') ?></span>
+    <div><h3>Email delivery</h3><small>Mail mode: <span class="tag <?= $mode === 'log' ? 'warning' : 'success' ?>"><?= e($modeLabel) ?></span></small></div>
+    <div class="sp-tools">
+      <?php if ($canEdit): ?><button class="secondary" type="button" id="testMailBtn" title="Send a test message to <?= e(current_user()['email']) ?> with the saved mail settings">Send test email</button><?php endif; ?>
+      <a class="secondary btnlink" href="<?= e(url('modules/email-log/index.php')) ?>">Open Email Log</a>
+    </div>
+  </div>
+  <?php if ($mail === null): ?>
     <p class="muted">The email log table is missing. Import <code>database/migrations/004_requirement_recruiter_emails.sql</code> in phpMyAdmin.</p>
-  <?php elseif (!$mailLog): ?>
-    <p class="muted">No emails yet.</p>
-  <?php else: ?>
-  <div class="tablewrap"><table>
-    <thead><tr><th>When</th><th>Event</th><th>Requirement</th><th>To</th><th>Mode</th><th>Status</th><?= is_admin() ? '<th>Error</th>' : '' ?></tr></thead>
-    <tbody>
-    <?php foreach ($mailLog as $m): ?>
-      <tr>
-        <td><?= e(fmt_date($m['created_at'], true)) ?></td>
-        <td><?= e($m['event']) ?></td>
-        <td><?= e($m['req_code'] ?? '—') ?></td>
-        <td><?= e($m['recipient_name'] ?? '') ?><br><span class="info"><?= e($m['recipient_email'] ?? '') ?></span></td>
-        <td><?= e($m['mail_mode']) ?></td>
-        <td><span class="tag <?= $m['status'] === 'sent' ? 'success' : ($m['status'] === 'failed' ? 'danger' : 'warning') ?>"><?= e($m['status']) ?></span></td>
-        <?php if (is_admin()): ?><td class="info"><?= e($m['error_message'] ?? '') ?></td><?php endif; ?>
-      </tr>
+  <?php else:
+    $cards = [['all', 'Emails', 'k0', '<path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/>', false],
+              ['sent', 'Sent', 'k1', '<path d="M20 6 9 17l-5-5"/>', false],
+              ['failed', 'Failed', 'k4', '<circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/>', true],
+              ['not_sent', 'Not sent', 'k3', '<circle cx="12" cy="12" r="9"/><path d="M12 7v5"/><path d="M12 16h.01"/>', true]]; ?>
+  <div class="kpis">
+    <?php foreach ($cards as [$k, $label, $cls, $ico, $bad]): $cur = $mail['cur'][$k]; $prev = $mail['prev'][$k]; ?>
+    <button type="button" class="kpi <?= $cls ?>" data-mailtab="<?= $k === 'all' ? '' : $k ?>" title="Show <?= e(strtolower($label)) ?> in the list below">
+      <span class="kpi-ico"><?= $icoSvg($ico) ?></span>
+      <span class="kpi-label"><?= e($label) ?> · last 30 days</span>
+      <strong><?= $cur ?></strong>
+      <svg class="kpi-spark" viewBox="0 0 100 36" preserveAspectRatio="none" role="img" aria-label="Daily, last 14 days: <?= e(implode(', ', $mail['days'][$k])) ?>"><?= $spark($mail['days'][$k]) ?></svg>
+      <span class="kpi-trend" title="<?= $prev ?> in the 30 days before"><b><?= $prev ?></b> previous 30 days</span>
+      <span class="kpi-chip"><?= $chip($cur, $prev, $bad) ?></span>
+    </button>
     <?php endforeach; ?>
-    </tbody>
-  </table></div>
+  </div>
+  <div class="mail-list-head">
+    <div class="dtabs" id="mailTabs" role="tablist" aria-label="Filter emails by status">
+      <button type="button" class="on" data-status="" role="tab" aria-selected="true">All <span class="cnt" data-mc="all">…</span></button>
+      <button type="button" data-status="sent" role="tab" aria-selected="false">Sent <span class="cnt" data-mc="sent">…</span></button>
+      <button type="button" data-status="failed" role="tab" aria-selected="false">Failed <span class="cnt" data-mc="failed">…</span></button>
+      <button type="button" data-status="not_sent" role="tab" aria-selected="false">Not sent <span class="cnt" data-mc="not_sent">…</span></button>
+    </div>
+    <input type="search" class="search" id="mailQ" placeholder="Search recipient, subject or requirement" aria-label="Search emails">
+  </div>
+  <div id="setMailTable"></div>
   <?php endif; ?>
 </div>
+</section>
 <?php if ($canEdit): ?>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
   var $ = window.jQuery;
   $('#testMailBtn').on('click', function () {
     var $b = $(this); ATS.busy($b, true);
-    ATS.post('ajax/email.php', { action: 'test' }).done(function (r) { ATS.toast(r.message, r.status === 'sent' ? 'ok' : 'warn'); setTimeout(function () { location.reload(); }, 1500); })
+    ATS.post('ajax/email.php', { action: 'test' }).done(function (r) { ATS.toast(r.message, r.status === 'sent' ? 'ok' : 'warn'); $(document).trigger('ats:mail-reload'); })
       .always(function () { ATS.busy($b, false); });
   });
   // v1.9: read stored resumes in small batches until all are done

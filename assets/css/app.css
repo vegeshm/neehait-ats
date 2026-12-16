@@ -1233,11 +1233,89 @@ nav a.navlink.active{background:linear-gradient(90deg,#2f6fe0,#2258c4);box-shado
 /* ---------------- v1.9.45: administrator can change the logo (Settings -> Company logo) ---------------- */
 .tb-chip.is-light{background:#fff;border:1px solid #dbe3ee;box-shadow:none}
 .tb-chip.is-light .tb-chip-txt{color:#10233e}
-#logoPanel .logo-set{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:start}
-#logoPanel .logo-preview{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 22px;border:1px dashed #cfd9e7;border-radius:12px;background:#f6f8fc}
-#logoPanel .logo-preview .tb-chip{flex:none;width:180px;height:54px;padding:8px 14px}
-#logoPanel .logo-controls{display:grid;gap:12px;max-width:520px}
-#logoPanel .logo-controls label{display:flex;flex-direction:column;gap:6px}
-#logoPanel .logo-set>*{min-width:0}
-#logoPanel input,#logoPanel select{width:100%;max-width:100%;min-width:0}
-@media(max-width:700px){#logoPanel .logo-set{grid-template-columns:minmax(0,1fr);gap:16px}}
+
+/* ---------------- v1.9.46: Settings - trending Branding and Email delivery ---------------- */
+#settings .sp{padding:18px 20px;border-radius:14px}
+#settings .sp-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+#settings .sp-head>div{flex:1 1 200px;min-width:0}
+#settings .sp-head h3{margin:0;font-size:17px}
+#settings .sp-head small{display:block;font-size:12.5px;color:#6e7c92;margin-top:2px}
+#settings .sp-head .tag{padding:2px 8px;border-radius:999px;font-size:11px;vertical-align:1px}
+#settings .sp-ico{flex:0 0 40px;width:40px;height:40px;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;background:#e9f1fd;color:#1758ba}
+#settings .sp-ico svg{width:21px;height:21px}
+#settings .sp-tools{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+#settings .sp-tools .secondary{white-space:nowrap}
+/* Branding */
+#settings .brand-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,1fr);gap:14px;align-items:stretch}
+#settings .brand-grid.no-logo{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+#settings .brand-card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px 16px;border:1px solid #e3e9f2;border-radius:12px;background:#fbfcfe}
+#settings .brand-card-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#10233e}
+#settings .brand-card-h .tag{padding:2px 8px;border-radius:999px;font-size:11px;margin-left:auto}
+#settings .brand-card-h small{font-weight:400}
+#settings .brand-card label{font-size:12px;color:#60718a;display:flex;flex-direction:column;gap:6px;margin:0}
+#settings .brand-card select,#settings .brand-card input:not([type=file]){width:100%;min-width:0}
+#settings .brand-fields{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#settings .logo-preview{display:flex;align-items:center;justify-content:center;padding:16px;border-radius:10px;background:repeating-conic-gradient(#eef2f7 0% 25%,#f8fafc 0% 50%) 50%/16px 16px}
+#settings .logo-preview .tb-chip{flex:none;width:180px;height:54px;padding:8px 14px}
+#settings .file-drop{position:relative;flex-direction:row!important;align-items:center;gap:10px;padding:10px 12px;border:1.5px dashed #c5d3e6;border-radius:10px;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+#settings .file-drop:hover,#settings .file-drop:focus-within{border-color:#1758ba;background:#f3f7fd}
+#settings .file-drop input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%}
+#settings .file-drop-txt{font-size:12.5px;color:#61718a;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#settings .file-drop-txt b{color:#1758ba;margin-right:6px}
+#settings .brand-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}
+#settings .brand-card .hint{margin:0;font-size:11.5px;color:#6e7c92}
+#settings .live-bar{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #e3e9f2;border-radius:10px;background:#fff;box-shadow:0 2px 10px #18345c0a;min-width:0}
+#settings .live-bar .tb-company{min-width:0}
+/* Email delivery: KPI cards (same look as the Dashboard) */
+#settings .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+#settings .kpi{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"ico label label" "ico num spark" "trend trend chip";align-items:center;column-gap:12px;overflow:hidden;width:100%;padding:12px 16px 11px 18px;background:#fff;border:1px solid #e3e9f2;border-radius:14px;box-shadow:0 4px 16px #18345c08;color:#1c2940;text-align:left;font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s,border-color .15s}
+#settings .kpi:hover,#settings .kpi:focus-visible{transform:translateY(-2px);box-shadow:0 10px 24px #18345c14;border-color:#c9d8ee}
+#settings .kpi:focus-visible{outline:2px solid #1758ba;outline-offset:2px}
+#settings .kpi::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--k,#1758ba)}
+#settings .kpi.k0{--k:#1758ba;--kb:#e9f1fd}
+#settings .kpi.k1{--k:#15803d;--kb:#e5f8ed}
+#settings .kpi.k3{--k:#c26a06;--kb:#fdf1e2}
+#settings .kpi.k4{--k:#c9372c;--kb:#fdecec}
+#settings .kpi-ico{grid-area:ico;width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border-radius:12px;background:var(--kb);color:var(--k)}
+#settings .kpi-ico svg{width:22px;height:22px}
+#settings .kpi-label{grid-area:label;font-size:12.5px;font-weight:600;color:#61718a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#settings .kpi strong{grid-area:num;font-size:28px;line-height:1.15;font-weight:700;color:#10233e;margin:0}
+#settings .kpi-spark{grid-area:spark;width:96px;height:30px;overflow:visible}
+#settings .sp-line{fill:none;stroke:var(--k);stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}
+#settings .sp-area{fill:var(--kb);opacity:.9}
+#settings .kpi-trend{grid-area:trend;margin-top:6px;padding-top:6px;border-top:1px dashed #e3e9f2;font-size:11.5px;color:#6e7c92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#settings .kpi-trend b{color:#1c2940}
+#settings .kpi-chip{grid-area:chip;justify-self:end;margin-top:6px;padding-top:6px;padding-left:8px;border-top:1px dashed #e3e9f2}
+#settings .chip{display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;line-height:1.5;white-space:nowrap}
+#settings .chip.up{background:#e5f8ed;color:#167a46}
+#settings .chip.down{background:#fdecec;color:#b42318}
+#settings .chip.flat{background:#eef2f7;color:#61718a}
+/* Email list: status tabs + search, 10 a page */
+#settings .mail-list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#settings .mail-list-head .search{max-width:340px;flex:1 1 220px}
+#settings .dtabs{display:inline-flex;gap:3px;padding:3px;border-radius:10px;background:#f1f5fb;max-width:100%;overflow-x:auto}
+#settings .dtabs button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:6px 11px;border-radius:8px;font-size:13px;font-weight:600;color:#61718a;white-space:nowrap}
+#settings .dtabs button:hover{color:#10233e}
+#settings .dtabs button.on{background:#fff;color:#10233e;box-shadow:0 1px 4px #18345c1f}
+#settings .dtabs button:focus-visible{outline:2px solid #1758ba;outline-offset:1px}
+#settings .cnt{display:inline-block;min-width:20px;padding:0 6px;border-radius:999px;background:#e3e9f2;color:#43536b;font-size:11px;line-height:18px;text-align:center}
+#settings .dtabs button.on .cnt{background:#1758ba;color:#fff}
+#settings .cnt.bad{background:#fdecec;color:#b42318}
+#settings .dtabs button.on .cnt.bad{background:#c9372c;color:#fff}
+#settings .live-bar .tb-company b{white-space:normal;overflow:visible}
+#settings #setMailTable td .nowrap{white-space:nowrap}
+#settings #setMailTable td{vertical-align:top}
+@media(max-width:1200px){
+  #settings .brand-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #settings .brand-grid .brand-live{grid-column:1/-1}
+  #settings .brand-grid.no-logo .brand-live{grid-column:auto}
+  #settings .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:760px){
+  #settings .brand-grid,#settings .brand-grid.no-logo{grid-template-columns:minmax(0,1fr)}
+  #settings .brand-fields{grid-template-columns:1fr}
+  #settings .sp{padding:14px}
+  #settings .sp-tools{margin-left:0;width:100%}
+  #settings .mail-list-head .search{max-width:none}
+}
+@media(max-width:520px){#settings .kpis{grid-template-columns:minmax(0,1fr)}}
