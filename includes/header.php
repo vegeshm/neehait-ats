@@ -77,10 +77,20 @@ $initials = strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), arra
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); } });
 })();
 </script>
+<?php
+// v1.9.40: the page's menu icon next to its title
+$pageIco = ['email_log' => $ico['email'] ?? null, 'profile' => $ico['profile'] ?? null][$page['key']] ?? null;
+foreach (array_merge($nav ?? [], $admin ?? []) as $n) {
+    if ($n[0] === $page['key'] || ($page['key'] === 'submission_board' && $n[0] === 'submissions')) { $pageIco = $ico[$n[2]] ?? null; break; }
+}
+?>
 <header class="top">
-  <div>
-    <h2 id="pageTitle"><?= e($page['title']) ?></h2>
-    <small><?= e($page['subtitle']) ?></small>
+  <div class="page-head">
+    <?php if ($pageIco): ?><span class="page-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><?= $pageIco ?></svg></span><?php endif; ?>
+    <div>
+      <h2 id="pageTitle"><?= e($page['title']) ?></h2>
+      <small><?= e($page['subtitle']) ?></small>
+    </div>
   </div>
   <?php if (sees_all() && in_array($page['key'], ['dashboard', 'requirements', 'candidates', 'submissions', 'reports', 'submission_board', 'placements'], true)): ?>
   <div class="viewas">

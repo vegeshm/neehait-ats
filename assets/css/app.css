@@ -873,3 +873,111 @@ main:has(#dashboard) header.top h2{font-size:23px;margin-bottom:0}
   #dashboard .kpi-trend{white-space:normal}
   #dashboard .kpi strong{font-size:24px}
 }
+
+/* =====================================================================
+   v1.9.40: portal-wide "trending" theme - same look as the v1.9.39 Dashboard
+   (page icons, card toolbars, softer panels, modern tables, pill tags, focus rings,
+   gradient buttons, accent stat cards, cleaner dialogs and menu). Visual only.
+   ===================================================================== */
+body,:root{background:#f4f7fc}
+/* page header with icon chip */
+header.top h2{font-size:24px;letter-spacing:-.01em;color:#10233e;margin:0 0 2px}
+.page-head{display:flex;align-items:center;gap:14px;min-width:0}
+.page-ico{flex:0 0 46px;width:46px;height:46px;display:inline-flex;align-items:center;justify-content:center;border-radius:14px;background:linear-gradient(135deg,#e9f1fd,#dce8fb);color:#1758ba;box-shadow:inset 0 0 0 1px #d3e1f7}
+.page-ico svg{width:23px;height:23px}
+.viewas{display:flex;align-items:center;gap:6px}
+.viewas select{min-width:220px;font-size:14px;padding:9px 12px}
+
+/* inputs: rounded, blue focus ring */
+select,input,textarea{border-radius:10px;border-color:#d9e1ed;transition:border-color .12s,box-shadow .12s}
+select:hover,input:hover,textarea:hover{border-color:#c3d1e4}
+select:focus,input:focus,textarea:focus{outline:none;border-color:#1758ba;box-shadow:0 0 0 3px #1758ba26}
+input[type=checkbox],input[type=radio]{accent-color:#1758ba}
+input[type=checkbox]:focus,input[type=radio]:focus{box-shadow:none}
+
+/* buttons */
+.primary{background:linear-gradient(135deg,#1f6ad6,#1450ab);border-radius:10px;box-shadow:0 4px 12px #1758ba33;transition:transform .12s,box-shadow .12s,filter .12s}
+.primary:hover{background:linear-gradient(135deg,#1a5fc4,#11479a);box-shadow:0 6px 16px #1758ba45;transform:translateY(-1px)}
+.primary:active{transform:none;box-shadow:0 2px 6px #1758ba33}
+.primary:focus-visible,.secondary:focus-visible,.dangerbtn:focus-visible{outline:2px solid #1758ba;outline-offset:2px}
+.secondary{background:#fff;border:1px solid #d6e0ee;color:#1f4f96;border-radius:10px;font-weight:600;transition:background .12s,border-color .12s,color .12s}
+.secondary:hover{background:#f1f6fd;border-color:#b9cdea;color:#14417f}
+.dangerbtn{border-radius:10px}
+.icon-btn{border-radius:9px}
+
+/* toolbars become a white filter bar */
+.toolbar{background:#fff;border:1px solid #e3e9f2;border-radius:14px;padding:10px 12px;box-shadow:0 1px 2px #10233e08,0 6px 18px #10233e06;gap:8px}
+.toolbar input,.toolbar select{padding:8px 11px;min-height:38px}
+.toolbar .primary,.toolbar .secondary{min-height:38px;padding:8px 14px;font-size:14px}
+.toolbar input[type=search],.toolbar input.search{padding-left:36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%237d8ca3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") 12px center no-repeat}
+.panel .toolbar,dialog .toolbar{background:none;border:0;box-shadow:none;padding:0}
+
+/* panels + stat cards */
+.card,.panel{border-color:#e6ecf4;border-radius:16px;box-shadow:0 1px 2px #10233e0a,0 8px 24px #10233e07}
+.panel h3{font-size:17px;color:#10233e;letter-spacing:-.005em}
+.grid>.card{position:relative;overflow:hidden;padding:16px 18px 16px 20px}
+.grid>.card::before{content:"";position:absolute;inset:0 auto 0 0;width:4px;background:var(--acc,#1758ba)}
+.grid>.card:nth-child(4n+2){--acc:#0f8a8a}
+.grid>.card:nth-child(4n+3){--acc:#5b4fd6}
+.grid>.card:nth-child(4n+4){--acc:#c26a06}
+.grid>.card>.muted:first-child,.grid>.card>span.muted{font-size:12.5px;font-weight:600;color:#61718a}
+.card strong{color:#10233e;letter-spacing:-.01em;font-size:28px;margin-top:6px}
+.card.clickable:hover{transform:translateY(-2px);box-shadow:0 10px 24px #18345c14;border-color:#c9d8ee}
+
+/* tables */
+th{background:#f6f8fc;color:#5f6f87;font-weight:700;border-bottom:1px solid #e3e9f2}
+thead tr:first-child th:first-child{border-top-left-radius:10px}
+thead tr:first-child th:last-child{border-top-right-radius:10px}
+td{border-bottom-color:#edf1f6}
+tbody tr{transition:background .1s}
+tbody tr:hover>td{background:#f8fbff}
+tbody tr.selected>td{background:#eef4fd}
+td b{color:#10233e}
+th.sortable::after{opacity:.3}
+table.ats-dt.dataTable>thead>tr>th{background:#f6f8fc;color:#5f6f87}
+table.ats-dt.dataTable>thead>tr.dt-filters>th{background:#fff}
+
+/* tags, pills, pager, notices */
+.tag,.pill{border-radius:999px;padding:4px 10px;font-size:11.5px;letter-spacing:.01em}
+.pager button{border-radius:9px;min-width:34px;height:34px;transition:background .12s,border-color .12s}
+.pager button:hover:not(:disabled):not(.current){background:#f1f6fd;border-color:#b9cdea}
+.pager button.current{background:linear-gradient(135deg,#1f6ad6,#1450ab);border-color:#1450ab;box-shadow:0 3px 8px #1758ba33}
+.pager select{border-radius:9px}
+.notice{border-radius:12px;border-left-width:4px;background:linear-gradient(90deg,#eaf2ff,#f4f8ff);box-shadow:0 1px 2px #10233e08}
+.empty-state{padding:10px 0}
+
+/* segmented buttons (Daily / Weekly / Monthly...) like the Dashboard tabs */
+.seg{border:0;border-radius:10px;background:#eef3fa;padding:3px;gap:3px}
+.seg-btn{border-radius:8px;font-weight:600;color:#61718a;padding:7px 14px}
+.seg-btn+.seg-btn{border-left:0}
+.seg-btn:hover{color:#10233e}
+.seg-btn.on{background:#fff;color:#10233e;box-shadow:0 1px 4px #18345c26}
+
+/* left menu */
+aside{background:linear-gradient(180deg,#10233e 0%,#0d1d34 100%)}
+nav a.navlink{border-radius:10px;transition:background .12s,color .12s}
+nav a.navlink.active{background:linear-gradient(90deg,#2559a8,#1d4685);color:#fff;box-shadow:0 6px 16px #0007,inset 0 0 0 1px #ffffff14}
+nav a.navlink:hover:not(.active){background:#1b3557}
+
+/* dialogs */
+dialog{border-radius:18px;box-shadow:0 30px 80px #001a3b4d}
+dialog::backdrop{background:#0a1c35a6;backdrop-filter:blur(3px)}
+dialog>h3:first-child,dialog form>h3:first-child{padding-bottom:14px;margin-bottom:16px;border-bottom:1px solid #edf1f6;color:#10233e}
+dialog .actions{padding-top:14px;border-top:1px solid #edf1f6}
+.fields label{font-weight:600;color:#53647d}
+
+/* pipeline board columns */
+.bcol{background:#eef3fa;border-radius:14px}
+.bcol header b{color:#43536b;text-transform:uppercase;font-size:11.5px;letter-spacing:.05em}
+.bcard{border-radius:12px;box-shadow:0 1px 2px #10233e0d,0 4px 12px #10233e08;transition:box-shadow .12s,transform .12s}
+.bcard:hover{box-shadow:0 8px 20px #10233e17;transform:translateY(-1px)}
+
+/* login / forgot / reset pages */
+.auth-card .primary{border-radius:12px}
+
+@media(max-width:700px){
+  .page-ico{flex-basis:38px;width:38px;height:38px;border-radius:12px}
+  .page-ico svg{width:20px;height:20px}
+  header.top h2{font-size:21px}
+  .viewas select{min-width:0}
+}
