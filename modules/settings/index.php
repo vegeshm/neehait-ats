@@ -109,7 +109,7 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
       <div class="brand-card brand-live">
         <div class="brand-card-h">Live preview <small class="muted">header bar</small></div>
         <div class="live-bar">
-          <span class="tb-chip is-loaded<?= $bg === 'light' ? ' is-light' : '' ?>" id="livePreviewChip"><img class="tb-logo" src="<?= e(logo_url()) ?>" onerror="this.parentNode.classList.add('is-fallback');this.remove()" alt=""><span class="tb-chip-txt">NEEHA</span></span>
+          <img class="tb-logo<?= $bg === 'light' ? ' is-light' : '' ?>" id="liveLogo" src="<?= e(logo_url()) ?>" alt="" onerror="this.remove()">
           <span class="tb-company"><b id="liveCompany"><?= e($company) ?></b><small id="liveApp"><?= e($appNm) ?></small></span>
         </div>
         <p class="hint">Updates as you type. Names are saved with <b>Save settings</b>; the logo is saved as soon as you upload it.</p>

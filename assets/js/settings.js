@@ -9,17 +9,19 @@
   $('[name=app_name]').on('input', function () { $('#liveApp').text(this.value || 'App name'); });
 
   /* ---------- Company logo (v1.9.45, administrators only) ---------- */
-  var $chips = $('#logoPreview, #livePreviewChip, #tbChip');
+  // v1.9.48: the preview chip on this card, plus the header logo and the live preview (both plain images again)
   function show(url, bg) {
-    $chips.each(function () {
-      var $c = $(this);
-      if (bg) $c.toggleClass('is-light', bg === 'light');
-      if (url) {
-        $c.removeClass('is-fallback');
-        var $img = $c.find('img.tb-logo');
-        if (!$img.length) $img = $('<img class="tb-logo" alt="">').prependTo($c);
-        $img.attr('src', url);
-      }
+    var $c = $('#logoPreview');
+    if (bg) $c.toggleClass('is-light', bg === 'light');
+    if (url) {
+      $c.removeClass('is-fallback');
+      var $img = $c.find('img.tb-logo');
+      if (!$img.length) $img = $('<img class="tb-logo" alt="">').prependTo($c);
+      $img.attr('src', url);
+    }
+    $('#tbLogo, #liveLogo').each(function () {
+      if (bg) $(this).toggleClass('is-light', bg === 'light');
+      if (url) $(this).attr('src', url);
     });
   }
   function failed(x) { if (x.status === 422) ATS.toast((x.responseJSON || {}).message || 'Please check the file and try again.', 'error'); }

@@ -1201,34 +1201,14 @@ nav a.navlink.active{background:linear-gradient(90deg,#2f6fe0,#2258c4);box-shado
   nav a.navlink{padding:9px 12px}
 }
 
-/* ---------------- v1.9.44: header logo matches the brand reference; one logo on screen ---------------- */
-/* Navy chip with the white NEEHA logo, "Neeha IT Services" bold beside it and the app name in small grey below.
-   The chip has a fixed size, so the text never shifts while the logo loads; the logo fades in when ready. */
-.tb-brand{gap:14px;align-items:center}
+/* ---------------- logo chip used by the Settings logo preview (v1.9.44 header chip reverted in v1.9.48) ---------------- */
 .tb-chip{position:relative;flex:0 0 140px;width:140px;height:42px;border-radius:8px;background:#10233e;display:flex;align-items:center;justify-content:center;padding:6px 12px;box-sizing:border-box;overflow:hidden;box-shadow:0 1px 2px #10233e1f}
 .tb-chip .tb-logo{width:100%;height:100%;max-width:none;padding:0;border-radius:0;background:none;object-fit:contain;opacity:0;transition:opacity .3s ease}
 .tb-chip.is-loaded .tb-logo{opacity:1}
 .tb-chip-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-style:italic;font-size:18px;letter-spacing:.06em;opacity:0;transition:opacity .3s ease}
 .tb-chip.is-fallback .tb-chip-txt{opacity:1}
-.tb-company{justify-content:center;gap:2px;line-height:1.15}
-.tb-company b{font-size:17px;font-weight:700;color:#1c2940;letter-spacing:-.005em}
-.tb-company small{font-size:12.5px;color:#6e7c92;letter-spacing:.01em}
-/* the left menu no longer has its own brand: just the Hide / Show button, at the right */
-.sb-head{justify-content:flex-end;margin-bottom:14px}
-@media(max-width:900px){.sb-head{display:none}}
-@media(max-width:700px){
-  .tb-chip{flex-basis:118px;width:118px;height:36px;padding:5px 10px;border-radius:7px}
-  .tb-chip-txt{font-size:15px}
-  .tb-company b{font-size:15px}
-  .tb-company small{display:block;font-size:11.5px}
-}
-@media(max-width:560px){
-  .tb-brand{gap:10px}
-  .tb-chip{flex-basis:100px;width:100px;height:32px;padding:4px 8px}
-  .tb-company b{font-size:14px}
-  .tb-company small{display:none}
-}
-@media(prefers-reduced-motion:reduce){.tb-chip .tb-logo,.tb-chip-txt{transition:none}}
+/* v1.9.48: header logo on a white background when the administrator picks "White" for a coloured logo */
+.tb-logo.is-light{background:#fff;border:1px solid #dbe3ee}
 
 /* ---------------- v1.9.45: administrator can change the logo (Settings -> Company logo) ---------------- */
 .tb-chip.is-light{background:#fff;border:1px solid #dbe3ee;box-shadow:none}

@@ -6,10 +6,10 @@
  * v1.9.35: company, user and Sign out moved from the menu foot to the top header bar (includes/header.php).
  * v1.9.43: menu grouped under headings (Overview, Recruitment, Reporting, Administration); a heading shows only
  *          when the user can open at least one of its items. My Profile removed (it is in the top-right user menu).
- * v1.9.44: "N Neeha ATS" brand removed so only one logo is on screen (the header logo chip).
  */
 defined('APP_ROOT') or exit;
 $appName = setting('app_name', 'NEEHA ATS');
+$parts = explode(' ', $appName, 2);
 // Inline SVG icons (stroke = currentColor), no icon font to download.
 $ico = [
     'dashboard'   => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/>',
@@ -59,10 +59,14 @@ $allowed = function ($n) { $perm = $n[4] ?? $n[0]; return $perm === false || can
 $current = $page['key'] ?? '';
 $link = fn($n) => '<a class="navlink' . ($current === $n[0] ? ' active' : '') . '" href="' . e(url($n[1])) . '" data-tip="' . e($n[3]) . '"'
     . ($current === $n[0] ? ' aria-current="page"' : '') . '>' . $svg($n[2]) . '<span class="nav-txt">' . e($n[3]) . '</span></a>';
+$mark = strtoupper(mb_substr(trim($appName), 0, 1)) ?: 'N';
 ?>
 <aside id="sidebar">
   <div class="sb-head">
-    <?php /* v1.9.44: brand removed here - the logo shows once, in the top header bar */ ?>
+    <a class="sb-brand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($appName) ?>">
+      <span class="sb-mark" aria-hidden="true"><?= e($mark) ?></span>
+      <span class="sb-name"><?= e($parts[0]) ?><?php if (isset($parts[1])): ?> <?= e($parts[1]) ?><?php endif; ?></span>
+    </a>
     <button type="button" class="sb-toggle" id="sbToggle" aria-controls="sidebar" aria-expanded="true" title="Hide menu" aria-label="Hide menu">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path class="sb-chev" d="m16 15-3-3 3-3"/></svg>
     </button>
