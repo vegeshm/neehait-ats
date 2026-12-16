@@ -1376,3 +1376,10 @@ nav a.navlink.active{background:linear-gradient(90deg,#2f6fe0,#2258c4);box-shado
   html.sb-collapsed .sb-brand .sb-mark{display:inline-flex}
 }
 @media(max-width:900px){.sb-logo{height:34px;max-width:200px}}
+
+/* ---------------- v1.9.51: Neeha icon at the top of the hidden (icons-only) menu ---------------- */
+.sb-brand .sb-icon{display:none}
+@media(min-width:901px){
+  html.sb-collapsed .sb-brand .sb-mark{display:none}
+  html.sb-collapsed .sb-brand .sb-icon{display:block;width:44px;height:44px;padding:3px;border-radius:11px;background:#fff;box-sizing:border-box;box-shadow:0 4px 12px #00000040;object-fit:contain}
+}

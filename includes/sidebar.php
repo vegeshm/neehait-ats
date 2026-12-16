@@ -68,6 +68,7 @@ $mark = strtoupper(mb_substr(trim($appName), 0, 1)) ?: 'N';
       <?php /* v1.9.50: the company logo sits here (moved from the header). The letter badge shows when the menu is
                collapsed, and the badge + name show if the logo cannot load. */ ?>
       <img class="sb-logo<?= logo_bg() === 'light' ? ' is-light' : '' ?>" id="sbLogo" src="<?= e(logo_url()) ?>" alt="<?= e(setting('company_name', 'Neeha IT Services')) ?>" onerror="this.parentNode.classList.add('no-logo');this.remove()">
+      <img class="sb-icon" src="<?= e(url('assets/images/nav-icon.png')) ?>?v=<?= APP_VERSION ?>" alt="" aria-hidden="true"><?php /* v1.9.51: shown when the menu is hidden */ ?>
       <span class="sb-mark" aria-hidden="true"><?= e($mark) ?></span>
       <span class="sb-name"><?= e($parts[0]) ?><?php if (isset($parts[1])): ?> <?= e($parts[1]) ?><?php endif; ?></span>
     </a>

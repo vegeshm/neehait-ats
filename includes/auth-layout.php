@@ -10,7 +10,8 @@ function auth_head(string $title, bool $showRule = false): void
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?= e($title) ?> | <?= e(app_title()) ?></title>
-<link rel="icon" href="<?= e(url('assets/images/favicon.svg')) ?>" type="image/svg+xml">
+<link rel="icon" href="<?= e(url('assets/images/favicon.png')) ?>?v=<?= APP_VERSION ?>" type="image/png" sizes="64x64"><?php /* v1.9.51: Neeha icon */ ?>
+<link rel="apple-touch-icon" href="<?= e(url('assets/images/apple-touch-icon.png')) ?>?v=<?= APP_VERSION ?>">
 <link rel="stylesheet" href="<?= e(url('assets/plugins/bootstrap/bootstrap.min.css')) ?>">
 <link rel="stylesheet" href="<?= e(url('assets/css/app.css')) ?>?v=<?= APP_VERSION ?>">
 </head>

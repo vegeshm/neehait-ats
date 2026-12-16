@@ -17,7 +17,8 @@ $viewAs = (int) ($_SESSION['view_as'] ?? 0);
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <meta name="base-url" content="<?= e(base_url()) ?>">
 <title><?= e($page['title']) ?> | <?= e(app_title()) ?></title>
-<link rel="icon" href="<?= e(url('assets/images/favicon.svg')) ?>" type="image/svg+xml">
+<link rel="icon" href="<?= e(url('assets/images/favicon.png')) ?>?v=<?= APP_VERSION ?>" type="image/png" sizes="64x64"><?php /* v1.9.51: Neeha icon */ ?>
+<link rel="apple-touch-icon" href="<?= e(url('assets/images/apple-touch-icon.png')) ?>?v=<?= APP_VERSION ?>">
 <link rel="stylesheet" href="<?= e(url('assets/plugins/bootstrap/bootstrap.min.css')) ?>">
 <?php if (!empty($page['datatables'])): ?><link rel="stylesheet" href="<?= e(url('assets/plugins/datatables/dataTables.dataTables.min.css')) ?>?v=2.1.8">
 <?php endif; ?>
