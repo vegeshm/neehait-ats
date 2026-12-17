@@ -1493,3 +1493,20 @@ aside#sidebar{background:radial-gradient(120% 40% at 0% 0%,#1d4ed833 0%,transpar
 #settings .brand-text-box.is-both .text-brand{flex-direction:row;align-items:flex-end;gap:8px}
 #settings .brand-text-box.is-both .text-brand-logo,#settings .brand-text-box.is-both .text-brand-logo.is-light{background:none;padding:0;height:30px}
 #settings .brand-text-box.is-both #brandTextPrev{font-size:12.5px;font-weight:600;color:#c3d1e4;letter-spacing:.04em;line-height:1;padding-bottom:4px}
+
+/* ---------------- v1.9.57: Branding layout - Names with Live preview under it (33%), Left menu brand beside them (66%) ---------------- */
+@media(min-width:901px){
+  #settings .brand-grid{grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"names brand" "live brand";align-items:stretch}
+  #settings .brand-grid>#logoPanel{grid-area:brand}
+  #settings .brand-grid>.brand-card:not(#logoPanel):not(.brand-live){grid-area:names}
+  #settings .brand-grid>.brand-live{grid-area:live;grid-column:auto}
+  #settings .brand-grid.no-logo{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"names live"}
+  /* inside the 66% card: switch on top, then the text and logo settings side by side */
+  #settings #logoPanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 18px;align-content:start}
+  #settings #logoPanel>.brand-card-h,#settings #logoPanel>.brand-mode{grid-column:1/-1}
+  #settings #logoPanel>.brand-text-box[hidden]+.brand-logo-box,#settings #logoPanel:has(.brand-logo-box[hidden]) .brand-text-box{grid-column:1/-1}
+  #settings #logoPanel>.brand-text-box[hidden]+.brand-logo-box{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 18px;align-items:start}
+  #settings #logoPanel>.brand-text-box[hidden]+.brand-logo-box>.logo-preview{grid-row:span 4}
+  #settings .brand-names .brand-fields{grid-template-columns:minmax(0,1fr)}
+  #settings .brand-live .brand-actions{margin-top:0}
+}

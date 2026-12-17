@@ -111,7 +111,7 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
         </div>
       </div>
       <?php endif; ?>
-      <div class="brand-card">
+      <div class="brand-card brand-names">
         <div class="brand-card-h">Names</div>
         <div class="brand-fields fields">
           <label>Company name<input name="company_name" value="<?= $v('company_name') ?>" maxlength="120"<?= $dis ?>></label>
