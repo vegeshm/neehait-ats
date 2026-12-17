@@ -4,7 +4,7 @@
  * Sets up error handling, the session, the database and the auth helpers.
  */
 define('APP_ROOT', dirname(__DIR__));
-define('APP_VERSION', '1.9.57');
+define('APP_VERSION', '1.9.58');
 
 require APP_ROOT . '/config/config.php';
 require APP_ROOT . '/config/database.php';

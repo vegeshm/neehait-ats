@@ -855,6 +855,8 @@
           '<span class="hint">PDF, DOC or DOCX, up to ' + (ATS.config && ATS.config.resumeMaxMb || 5) + ' MB. Optional. If the job description box is empty, the file\'s text fills it so search and the job post preview keep working.</span>' +
           (row && row.has_jd_file ? '<span class="hint">Current: ' + ATS.jdLinks(row) + ' · <label class="check" style="display:inline-flex"><input type="checkbox" name="remove_jd_file" value="1"> remove</label></span>' : '');
         break;
+      case 'samplefiles': // v1.9.58: several sample resumes, shown as removable chips (files are sent with the save)
+        return ATS.sampleField(f, row);
       case 'users':
         var all = lk.users || [], chosen = (row && row.recruiter_ids) ? row.recruiter_ids.map(Number) : [];
         if (!ATS.seesAll) {
@@ -911,6 +913,84 @@
   }
 
   /** v1.9.6: "View" (PDF only) and "Download" links for a requirement's client JD file. */
+  /* ---------- v1.9.58: Sample resumes (requirements) ----------
+     Chosen files wait in box._files and show as chips with an x; saving sends them as sample_resumes[].
+     Saved files show as chips too: their x adds remove_sample_ids[] (removed when the form is saved). */
+  var SF_EXT = ['pdf', 'doc', 'docx'];
+  var SF_DOC = '<svg class="sf-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/></svg>';
+  ATS.fileSize = function (b) {
+    b = +b || 0;
+    return b >= 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+  };
+  ATS.sampleLinks = function (s) {
+    var u = 'ajax/sample-resume.php?id=' + encodeURIComponent(s.id), pdf = /\.pdf$/i.test(s.name || '');
+    return (pdf ? '<a href="' + ATS.url(u + '&view=1') + '" target="_blank" rel="noopener">View</a> · ' : '') + '<a href="' + ATS.url(u) + '">Download</a>';
+  };
+  function sampleChip(name, size, cls, attrs, link) {
+    var label = link ? '<a class="sf-name" href="' + link + '" target="_blank" rel="noopener" title="' + esc(name) + '">' + esc(name) + '</a>'
+      : '<span class="sf-name" title="' + esc(name) + '">' + esc(name) + '</span>';
+    return '<span class="sf-chip ' + cls + '"' + attrs + '>' + SF_DOC + label + '<small>' + esc(ATS.fileSize(size)) + '</small>' +
+      '<button type="button" class="sf-x" title="Remove ' + esc(name) + '" aria-label="Remove ' + esc(name) + '">&times;</button></span>';
+  }
+  ATS.sampleField = function (f, row) {
+    var saved = (row && row.sample_resumes) || [];
+    var max = (ATS.config && ATS.config.samplesMax) || 20, each = (ATS.config && ATS.config.resumeMaxMb) || 5;
+    return '<div class="wide sample-field" data-field="' + esc(f.name) + '">' +
+      '<span class="sf-label">' + esc(f.label) + '</span>' +
+      '<div class="sf-chips">' + saved.map(function (x) {
+        var pdf = /\.pdf$/i.test(x.name || ''), u = 'ajax/sample-resume.php?id=' + encodeURIComponent(x.id);
+        return sampleChip(x.name, x.size, 'is-saved', ' data-id="' + esc(x.id) + '"', ATS.url(u + (pdf ? '&view=1' : '')));
+      }).join('') + '</div>' +
+      '<label class="sf-add"><input type="file" class="sf-input" multiple accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">' +
+      '<span class="sf-btn">+ Add sample resumes</span></label>' +
+      '<span class="hint">Choose one or more files (hold Ctrl or Shift to pick several). PDF, DOC or DOCX, up to ' + each + ' MB each, ' + max +
+      ' files per requirement. Click &times; on a file to take it off before saving. Files are saved when you save the requirement.</span></div>';
+  };
+  function sampleRefresh($box) {
+    var box = $box[0], files = box._files || [];
+    $box.find('.sf-chip.is-new').remove();
+    $box.find('.sf-chips').append(files.map(function (file, i) { return sampleChip(file.name, file.size, 'is-new', ' data-key="' + i + '"'); }).join(''));
+    $box.toggleClass('has-files', $box.find('.sf-chip').length > 0);
+  }
+  $(document).on('change', '.sample-field .sf-input', function () {
+    var $box = $(this).closest('.sample-field'), box = $box[0], files = box._files || (box._files = []);
+    var max = (ATS.config && ATS.config.samplesMax) || 20, each = ((ATS.config && ATS.config.resumeMaxMb) || 5) * 1048576, problems = [];
+    Array.prototype.forEach.call(this.files || [], function (file) {
+      var ext = (file.name.split('.').pop() || '').toLowerCase();
+      if (SF_EXT.indexOf(ext) === -1) return problems.push(file.name + ' is not a PDF, DOC or DOCX file.');
+      if (file.size > each) return problems.push(file.name + ' is ' + ATS.fileSize(file.size) + '; the limit is ' + (each / 1048576) + ' MB.');
+      if (files.some(function (x) { return x.name === file.name && x.size === file.size; })) return; // already in the list
+      if ($box.find('.sf-chip').length + files.length - $box.find('.sf-chip.is-new').length >= max) return problems.push(file.name + ' was not added: up to ' + max + ' sample resumes per requirement.');
+      files.push(file);
+    });
+    this.value = ''; // the same file can be chosen again after removing it
+    $box.removeClass('invalid').find('.field-error').remove();
+    if (problems.length) $box.addClass('invalid').append($('<span class="field-error"></span>').text(problems.join(' ')));
+    sampleRefresh($box);
+  });
+  $(document).on('click', '.sample-field .sf-x', function () {
+    var $chip = $(this).closest('.sf-chip'), $box = $chip.closest('.sample-field'), box = $box[0];
+    if ($chip.is('[data-id]')) {
+      $box.append('<input type="hidden" name="remove_sample_ids[]" value="' + esc($chip.attr('data-id')) + '">');
+      $chip.remove();
+    } else {
+      (box._files || []).splice(+$chip.attr('data-key'), 1);
+    }
+    $box.removeClass('invalid').find('.field-error').remove();
+    sampleRefresh($box);
+  });
+  /** Adds the chosen sample resumes to a FormData. Returns an error message when all files together are over the server limit. */
+  ATS.appendSamples = function (fd, $form) {
+    var total = 0, limit = ((ATS.config && ATS.config.postMaxMb) || 12) * 1048576;
+    fd.delete('sample_resumes[]');
+    $form.find('.sample-field').each(function () {
+      (this._files || []).forEach(function (file) { total += file.size; fd.append('sample_resumes[]', file, file.name); });
+    });
+    return total > limit * 0.95 ? 'The chosen files are ' + ATS.fileSize(total) + ' together; the server accepts about ' + Math.floor(limit / 1048576) +
+      ' MB per save. Save with fewer files, then edit the requirement and add the rest.' : '';
+  };
+
   ATS.jdLinks = function (r) {
     var name = r.jd_original || 'client JD', pdf = /\.pdf$/i.test(name), u = 'ajax/jd.php?id=' + encodeURIComponent(r.id);
     return '<b>' + esc(name) + '</b> · ' + (pdf ? '<a href="' + ATS.url(u + '&view=1') + '" target="_blank" rel="noopener">View</a> · ' : '') +
@@ -1074,6 +1154,8 @@
         if ($btn.prop('disabled')) return; // a save is already running: ignore double clicks / Enter
         var fd = new FormData(this);
         fd.append('module', mod); fd.append('action', 'save'); fd.append('id', row ? row.id : 0);
+        var sErr = ATS.appendSamples(fd, $form); // v1.9.58
+        if (sErr) { ATS.showErrors($form, { sample_resumes: sErr }, 'Please reduce the sample resumes.'); return; }
         var send = function (useProfile) {
           if (useProfile) {
             fd.set('use_profile', useProfile);
@@ -1095,6 +1177,7 @@
               }
               ATS.showErrors($form, { override_reason: r.message }, r.message);
               fd = new FormData($form[0]); fd.append('module', mod); fd.append('action', 'save'); fd.append('id', row ? row.id : 0);
+              ATS.appendSamples(fd, $form);
             }
             if (x.status === 409 && r.duplicate) {
               // Same email or phone as an existing Candidate Database profile: reuse it (keeps one record per person)
@@ -1250,6 +1333,10 @@
           (r.has_jd_file ? '<p class="jd-file">📄 Client JD file: ' + ATS.jdLinks(r) + '</p>' : '') + (r.job_description ? ATS.Rich.display(r.job_description, 'jd-text') : (r.has_jd_file ? '' : '<p class="muted">No job description added yet.</p>')) +
           richBlock('Roles and Responsibilities', r.responsibilities) + richBlock('Candidate Requirements', r.candidate_requirements) +
           richBlock('Additional Client Instructions', r.client_instructions, 'internal') + richBlock('Internal Recruiter Instructions', r.notes, 'internal') +
+          // v1.9.58: sample resumes uploaded with the requirement
+          (r.sample_resumes && r.sample_resumes.length ? '<h4 class="detail-h">Sample Resumes (' + r.sample_resumes.length + ')</h4><ul class="sample-list">' + r.sample_resumes.map(function (x) {
+            return '<li>' + SF_DOC + ' <b>' + esc(x.name) + '</b> <span class="info">' + esc(ATS.fileSize(x.size)) + (x.by ? ' · ' + esc(x.by) : '') + ' · ' + ATS.fmtDate(x.created_at, true) + '</span> · ' + ATS.sampleLinks(x) + '</li>';
+          }).join('') + '</ul>' : '') +
           ((d.emails || []).length ? '<h4 style="margin-top:18px;font-size:15px">Recruiter email notifications</h4><ul class="timeline">' + d.emails.map(function (m) {
             var label = { sent: 'Sent', logged: 'Written to mail log (not sent)', failed: 'Failed', skipped: 'Not sent' }[m.status] || m.status;
             return '<li><b>' + esc({ 'new': 'New requirement', updated: 'Requirement updated', reassigned: 'Assigned' }[m.event] || m.event) + '</b> → ' + esc(m.recipient_name || '—') +

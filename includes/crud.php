@@ -933,6 +933,58 @@ function store_resume(array $file, ?string $dir = null, string $noun = 'resume')
     return [$stored, mb_substr($original, 0, 200)];
 }
 
+/**
+ * v1.9.58: a multiple file input (name="x[]") as a list of single-file arrays, like $_FILES['resume'].
+ * Empty slots (no file chosen) are left out; a single (non-array) file input also works.
+ */
+function upload_list($field): array
+{
+    if (!is_array($field) || !isset($field['name'])) {
+        return [];
+    }
+    if (!is_array($field['name'])) {
+        return ($field['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE ? [] : [$field];
+    }
+    $list = [];
+    foreach (array_keys($field['name']) as $i) {
+        $one = ['name' => $field['name'][$i] ?? '', 'type' => $field['type'][$i] ?? '', 'tmp_name' => $field['tmp_name'][$i] ?? '',
+                'error' => $field['error'][$i] ?? UPLOAD_ERR_NO_FILE, 'size' => (int) ($field['size'][$i] ?? 0)];
+        if ($one['error'] !== UPLOAD_ERR_NO_FILE) {
+            $list[] = $one;
+        }
+    }
+    return $list;
+}
+
+/**
+ * v1.9.58: sample resumes of a requirement, oldest first. $only = just these ids (still limited to this requirement).
+ * Rows hold stored_file, which must never be sent to the browser: use requirement_samples_public() for that.
+ */
+function requirement_samples(int $requirementId, ?array $only = null): array
+{
+    if (!samples_ready() || $requirementId <= 0 || ($only !== null && !$only)) {
+        return [];
+    }
+    $sql = 'SELECT s.id, s.stored_file, s.original_name, s.file_size, s.created_at, u.full_name AS uploaded_by_name
+            FROM requirement_sample_resumes s LEFT JOIN users u ON u.id = s.uploaded_by WHERE s.requirement_id = ?';
+    $bind = [$requirementId];
+    if ($only !== null) {
+        $only = array_values(array_map('intval', $only));
+        $sql .= ' AND s.id IN (' . implode(',', array_fill(0, count($only), '?')) . ')';
+        $bind = array_merge($bind, $only);
+    }
+    $st = db()->prepare($sql . ' ORDER BY s.id');
+    $st->execute($bind);
+    return $st->fetchAll();
+}
+
+/** v1.9.58: the sample resume list for the browser (no stored file names). */
+function requirement_samples_public(int $requirementId): array
+{
+    return array_map(fn($r) => ['id' => (int) $r['id'], 'name' => $r['original_name'], 'size' => (int) $r['file_size'],
+                                'created_at' => $r['created_at'], 'by' => $r['uploaded_by_name']], requirement_samples($requirementId));
+}
+
 /* ---------------- Create / update ---------------- */
 
 /** Saves a record. Returns the saved (public) row. Throws InvalidArgumentException with ->errors on validation failure. */
@@ -998,6 +1050,31 @@ function entity_save(string $key, int $id, array $in, array $files = [], bool $n
             $data['jd_original'] = null;
         }
     }
+    // v1.9.58: sample resumes (any number, PDF / DOC / DOCX) at the bottom of the requirement form
+    $newSamples = [];    // [stored, original, size] of files saved in this request
+    $removeSamples = []; // rows the user took off with the x on their chip
+    if ($key === 'requirements' && isset($def['fields']['sample_resumes']) && !$errors) {
+        $uploads = upload_list($files['sample_resumes'] ?? null);
+        $removeIds = array_values(array_unique(array_filter(array_map('intval', (array) ($in['remove_sample_ids'] ?? [])))));
+        if ($existing && $removeIds) {
+            $removeSamples = requirement_samples($id, $removeIds); // only rows of this requirement
+        }
+        $kept = $existing ? count(requirement_samples($id)) - count($removeSamples) : 0;
+        if ($uploads && $kept + count($uploads) > SAMPLE_RESUMES_MAX) {
+            $errors['sample_resumes'] = 'A requirement can hold up to ' . SAMPLE_RESUMES_MAX . ' sample resumes'
+                . ($kept ? " ($kept already saved)" : '') . '. Remove some files and save again.';
+        } else {
+            foreach ($uploads as $f) {
+                try {
+                    $stored = store_resume($f, samples_dir(), 'sample resume');
+                    $newSamples[] = [$stored[0], $stored[1], (int) ($f['size'] ?? 0)];
+                } catch (InvalidArgumentException $ex) {
+                    $errors['sample_resumes'] = basename((string) $f['name']) . ': ' . $ex->getMessage();
+                    break;
+                }
+            }
+        }
+    }
     $recruiterSet = $data['__recruiters'] ?? null;
     $profileId = $data['__profile_id'] ?? null;
     $contactSets = $data['__contacts'] ?? [];
@@ -1005,6 +1082,13 @@ function entity_save(string $key, int $id, array $in, array $files = [], bool $n
     unset($data['__recruiters'], $data['__profile_id'], $data['__contacts'], $data['__history_note']);
     $oldRecruiters = $existing && $key === 'requirements' ? requirement_recruiter_ids($id) : [];
     if ($errors) {
+        // v1.9.58: nothing is saved, so no uploaded file of this request may stay behind
+        foreach ($newSamples as $ns) {
+            @unlink(samples_dir() . '/' . $ns[0]);
+        }
+        if ($newJd) {
+            @unlink(jd_dir() . '/' . $newJd[0]);
+        }
         $ex = new ValidationError('Please fix the highlighted fields.');
         $ex->errors = $errors;
         throw $ex;
@@ -1062,6 +1146,19 @@ function entity_save(string $key, int $id, array $in, array $files = [], bool $n
             }
         }
 
+        if ($key === 'requirements' && ($newSamples || $removeSamples)) {
+            // v1.9.58: sample resume rows go in the same transaction as the requirement
+            if ($removeSamples) {
+                $ids = array_column($removeSamples, 'id');
+                $pdo->prepare('DELETE FROM requirement_sample_resumes WHERE requirement_id = ? AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')')
+                    ->execute(array_merge([$id], $ids));
+            }
+            $ins = $pdo->prepare('INSERT INTO requirement_sample_resumes (requirement_id, stored_file, original_name, file_size, uploaded_by) VALUES (?,?,?,?,?)');
+            foreach ($newSamples as [$stored, $original, $size]) {
+                $ins->execute([$id, $stored, $original, $size, (int) current_user()['id']]);
+            }
+        }
+
         if ($key === 'clients' && $contactSets && client_contacts_ready()) {
             foreach ($contactSets as $kind => $list) {
                 client_contacts_store($pdo, $id, $kind, $list);
@@ -1109,7 +1206,15 @@ function entity_save(string $key, int $id, array $in, array $files = [], bool $n
         if ($newJd) {
             @unlink(jd_dir() . '/' . $newJd[0]);
         }
+        foreach ($newSamples as $ns) {
+            @unlink(samples_dir() . '/' . $ns[0]);
+        }
         throw $t;
+    }
+
+    // v1.9.58: removed sample resume files go only after the database change succeeded
+    foreach ($removeSamples as $rs) {
+        @unlink(samples_dir() . '/' . basename($rs['stored_file']));
     }
 
     // v1.9.6: the old JD file goes only after the database change succeeded
@@ -1138,6 +1243,14 @@ function entity_save(string $key, int $id, array $in, array $files = [], bool $n
     }
 
     $saved = entity_find($key, $id) ?? ['id' => $id];
+    if ($newSamples || $removeSamples) {
+        // v1.9.58: e.g. "3 sample resumes saved. 1 sample resume removed."
+        $plural = fn(int $n): string => $n . ' sample resume' . ($n === 1 ? '' : 's');
+        $jdNote = trim(($jdNote ?? '') . ($newSamples ? ' ' . $plural(count($newSamples)) . ' saved.' : '') . ($removeSamples ? ' ' . $plural(count($removeSamples)) . ' removed.' : ''));
+        log_activity('requirements', 'upload', 'Sample resumes on ' . ($saved['req_code'] ?? ('#' . $id)) . ': '
+            . ($newSamples ? 'added ' . implode(', ', array_column($newSamples, 1)) : '')
+            . ($newSamples && $removeSamples ? '; ' : '') . ($removeSamples ? 'removed ' . implode(', ', array_column($removeSamples, 'original_name')) : ''), $id);
+    }
     if ($jdNote) {
         $saved['_notice'] = $jdNote;
     }
@@ -1515,6 +1628,8 @@ function module_page_config(string $key): array
         'canAssign'=> false, // recruiters are assigned in the Add / Edit form
         'importable' => !in_array($key, ['submissions', 'placements'], true) && ($key !== 'candidates' || sees_all()), // candidate bulk import: HR Director accounts only
         'resumeMaxMb' => resume_limit_mb(),
+        'postMaxMb'   => max(1, (int) floor((ini_bytes((string) ini_get('post_max_size')) ?: 8388608) / 1048576)), // v1.9.58: all files of one save together
+        'samplesMax'  => SAMPLE_RESUMES_MAX,
         'company'  => (string) setting('company_name', 'Neeha IT Services'), // signature line of the job post preview
         // v1.7 bulk actions: ops this user may run on this list, and the users a manager may assign
         'bulk'     => array_keys(array_filter(bulk_ops($key), fn($act, $op) => can($key, $act) && ($op !== 'recruiter' || sees_all()), ARRAY_FILTER_USE_BOTH)),

@@ -9,7 +9,8 @@ require dirname(__DIR__) . '/includes/bootstrap.php';
 
 // A file bigger than PHP's post_max_size makes PHP drop the whole form, so say that clearly.
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
-    json_error('The file is too large for the server (limit ' . resume_limit_mb() . ' MB). Choose a smaller resume, or ask the administrator to raise the PHP upload limit.', 413);
+    json_error('The upload is too large for the server (each file up to ' . resume_limit_mb() . ' MB, all files of one save together up to ' . ini_get('post_max_size') . 'B). '
+        . 'Choose smaller or fewer files, or ask the administrator to raise the PHP upload limit.', 413);
 }
 
 $module = (string) ($_REQUEST['module'] ?? '');
@@ -83,6 +84,9 @@ switch ($action) {
             $extra['history'] = $st->fetchAll();
         }
         if ($module === 'requirements') {
+            if (samples_ready()) {
+                $row['sample_resumes'] = requirement_samples_public((int) $row['id']); // v1.9.58: shown in the view and as chips on Edit
+            }
             $tpl = (string) setting('recruiter_message', '');
             // Notification history for this requirement (status only; error details stay in Settings for admins)
             try {

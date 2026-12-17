@@ -1510,3 +1510,28 @@ aside#sidebar{background:radial-gradient(120% 40% at 0% 0%,#1d4ed833 0%,transpar
   #settings .brand-names .brand-fields{grid-template-columns:minmax(0,1fr)}
   #settings .brand-live .brand-actions{margin-top:0}
 }
+
+/* ---------------- v1.9.58: Sample resumes on the requirement form (file chips with x) ---------------- */
+.sample-field{display:flex;flex-direction:column;gap:8px;border:1px dashed #c5d2e3;border-radius:10px;padding:12px 14px;background:#f8fafd}
+.sample-field.invalid{border-color:#dc2626}
+.sample-field .sf-label{font-size:12px;font-weight:600;color:#42576b}
+.sample-field .sf-chips{display:flex;flex-wrap:wrap;gap:8px}
+.sample-field .sf-chips:empty{display:none}
+.sf-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 6px 5px 10px;border:1px solid #c9d8ee;border-radius:999px;background:#fff;font-size:13px;font-weight:500;color:#1c2940;line-height:1.2}
+.sf-chip.is-new{background:#eaf2ff;border-color:#9dbdf0}
+.sf-chip .sf-ico{flex:none;color:#2f6fd6}
+.sf-chip .sf-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;color:inherit;text-decoration:none}
+.sf-chip a.sf-name:hover{text-decoration:underline;color:#2f6fd6}
+.sf-chip small{flex:none;font-size:11px;font-weight:400;color:#697c95}
+.sf-chip .sf-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:#e4eaf3;color:#42576b;font-size:16px;line-height:1;cursor:pointer}
+.sf-chip .sf-x:hover,.sf-chip .sf-x:focus-visible{background:#dc2626;color:#fff}
+.sample-field .sf-add{position:relative;align-self:flex-start;display:inline-flex;cursor:pointer}
+.sample-field .sf-input{position:absolute;inset:0;width:1px;height:1px;opacity:0;overflow:hidden}
+.sample-field .sf-btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border:1px solid #2f6fd6;border-radius:8px;background:#fff;color:#2f6fd6;font-size:13px;font-weight:600}
+.sample-field .sf-add:hover .sf-btn{background:#2f6fd6;color:#fff}
+.sample-field .sf-input:focus-visible + .sf-btn{outline:2px solid #2f6fd6;outline-offset:2px}
+.sample-field .hint{font-weight:400;margin-top:0}
+.sample-list{list-style:none;margin:6px 0 10px;padding:0;display:flex;flex-direction:column;gap:6px}
+.sample-list li{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.sample-list .sf-ico{color:#2f6fd6}
+@media(max-width:700px){.sf-chip .sf-name{max-width:170px}}

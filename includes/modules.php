@@ -15,6 +15,7 @@ const CLIENT_STATUSES      = ['Active', 'Inactive'];
 const WORK_MODES           = ['Work from Office', 'Hybrid', 'Remote'];
 const EMPLOYMENT_TYPES     = ['Full-time', 'Contract', 'Contract-to-Hire', 'Part-time', 'Freelance'];
 const PLACEMENT_STATUSES   = ['Active', 'Completed', 'Backed out', 'Terminated'];
+const SAMPLE_RESUMES_MAX   = 20; // v1.9.58: the most sample resumes one requirement can hold
 const PLACEMENT_RATE_TYPES = ['Monthly', 'Hourly', 'Daily', 'Annual', 'One-time fee'];
 const CURRENCIES           = ['INR', 'USD', 'EUR', 'GBP', 'AED', 'SGD', 'AUD', 'CAD'];
 const JD_SOURCES           = ['text', 'file']; // v1.9.6: Enter / paste JD, or Upload Client JD file
@@ -117,6 +118,9 @@ function entities(): array
                 'client_instructions' => ['label' => 'Additional Client Instructions', 'type' => 'richtext', 'max' => 200000, 'wide' => true, 'height' => 220, 'needs' => 'rich',
                                         'placeholder' => 'Submission format, documents or process the client asked for. Not shown in the job post'],
                 'notes'             => ['label' => 'Internal Recruiter Instructions', 'type' => 'richtext', 'max' => 200000, 'wide' => true, 'height' => 220, 'placeholder' => 'Internal recruiter notes, not shown in the job post'],
+                // v1.9.58: any number of sample resumes at the bottom of the form (migration 021, table requirement_sample_resumes).
+                // 'virtual': not a requirements column; entity_save() stores the files and rows itself.
+                'sample_resumes'    => ['label' => 'Sample Resumes (optional: PDF, DOC or DOCX, several files)', 'type' => 'samplefiles', 'virtual' => true, 'wide' => true, 'needs' => 'samples'],
             ],
         ],
 
@@ -324,6 +328,10 @@ function entity(string $key): ?array
         } else {
             $all['requirements']['fields'] = array_filter($all['requirements']['fields'], fn($f) => ($f['needs'] ?? '') !== 'shift');
         }
+        // v1.9.58: Sample Resumes appear only once migration 021 has added their table
+        if (!samples_ready()) {
+            $all['requirements']['fields'] = array_filter($all['requirements']['fields'], fn($f) => ($f['needs'] ?? '') !== 'samples');
+        }
         // v1.9.29: Mandatory Certification has no length limit only once migration 019 has widened its column
         if (!cert_rich_ready() && isset($all['requirements']['fields']['certification'])) {
             $all['requirements']['fields']['certification']['max'] = 200; // old VARCHAR(200) column until 019 is imported
@@ -396,6 +404,27 @@ function jd_ready(): bool
         }
     }
     return $ok;
+}
+
+/** v1.9.58: true when migration 021 (table requirement_sample_resumes) has been imported. */
+function samples_ready(): bool
+{
+    static $ok = null;
+    if ($ok === null) {
+        try {
+            db()->query('SELECT id FROM requirement_sample_resumes LIMIT 1');
+            $ok = true;
+        } catch (PDOException $e) {
+            $ok = false;
+        }
+    }
+    return $ok;
+}
+
+/** v1.9.58: folder for sample resumes (next to uploads/resumes; uploads/.htaccess denies direct access). */
+function samples_dir(): string
+{
+    return dirname(UPLOAD_DIR) . '/sample-resumes';
 }
 
 /** v1.9.6: folder for client JD files (next to uploads/resumes; uploads/.htaccess denies direct access). */
