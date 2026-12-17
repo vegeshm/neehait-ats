@@ -77,7 +77,19 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
     <div class="brand-grid<?= $isAdmin ? '' : ' no-logo' ?>">
       <?php if ($isAdmin): /* v1.9.45: company logo, administrators only */ ?>
       <div class="brand-card" id="logoPanel">
-        <div class="brand-card-h">Company logo <span class="tag info-tag" id="logoSource"><?= $hasLogo ? 'Uploaded' : 'Default' ?></span></div>
+        <div class="brand-card-h">Left menu brand <span class="tag info-tag" id="logoSource"><?= $hasLogo ? 'Uploaded' : 'Default' ?></span></div>
+        <?php $bMode = brand_mode(); /* v1.9.52: logo or text */ ?>
+        <div class="seg brand-mode" role="radiogroup" aria-label="Show in the left menu">
+          <label><input type="radio" name="brandModeSel" value="logo" <?= $bMode === 'logo' ? 'checked' : '' ?>><span>Logo</span></label>
+          <label><input type="radio" name="brandModeSel" value="text" <?= $bMode === 'text' ? 'checked' : '' ?>><span>Text</span></label>
+        </div>
+        <div class="brand-text-box" id="brandTextBox"<?= $bMode === 'text' ? '' : ' hidden' ?>>
+          <div class="logo-preview"><span class="text-brand"><span class="sb-mark" id="brandTextMark"><?= e(initial_of(brand_text())) ?></span><span id="brandTextPrev"><?= e(brand_text()) ?></span></span></div>
+          <label>Text to show<input id="brandText" maxlength="40" value="<?= e(trim((string) setting('brand_text', '')) ?: brand_text()) ?>" placeholder="Neeha ATS"></label>
+          <div class="brand-actions"><button class="primary" type="button" id="brandTextSave">Use this text</button></div>
+          <p class="hint">Its first letter shows in a badge; that badge also shows when the menu is hidden.</p>
+        </div>
+        <div class="brand-logo-box" id="brandLogoBox"<?= $bMode === 'logo' ? '' : ' hidden' ?>>
         <div class="logo-preview">
           <span class="tb-chip is-loaded<?= $bg === 'light' ? ' is-light' : '' ?>" id="logoPreview"><img class="tb-logo" src="<?= e(logo_url()) ?>" onerror="this.parentNode.classList.add('is-fallback');this.remove()" alt="Current logo"><span class="tb-chip-txt">NEEHA</span></span>
         </div>
@@ -95,6 +107,7 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
           <button class="secondary" type="button" id="logoReset"<?= $hasLogo ? '' : ' hidden' ?>>Use default</button>
         </div>
         <p class="hint">A wide logo, about 3 to 4 times wider than tall (for example 480 × 130 px), fits best.</p>
+        </div>
       </div>
       <?php endif; ?>
       <div class="brand-card">
@@ -109,9 +122,10 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
       <div class="brand-card brand-live">
         <div class="brand-card-h">Live preview <small class="muted">header bar</small></div>
         <div class="live-bar">
+          <span class="tb-badge" id="liveBadge" aria-hidden="true"><?= e(initial_of($company)) ?></span>
           <span class="tb-company"><b id="liveCompany"><?= e($company) ?></b><small id="liveApp"><?= e($appNm) ?></small></span>
         </div>
-        <p class="hint">Updates as you type. Names are saved with <b>Save settings</b>. The logo shows at the top of the left menu and is saved as soon as you upload it.</p>
+        <p class="hint">Updates as you type. Names are saved with <b>Save settings</b>. The left menu logo or text is saved straight away with its own button.</p>
         <?php if ($canEdit): ?><div class="brand-actions"><button class="primary" type="submit">Save settings</button></div><?php endif; ?>
       </div>
     </div>

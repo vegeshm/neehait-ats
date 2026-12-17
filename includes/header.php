@@ -37,6 +37,7 @@ $initials = strtoupper(implode('', array_map(fn($w) => mb_substr($w, 0, 1), arra
 <div class="topbar" role="banner">
   <a class="tb-brand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($company) ?>">
     <?php /* v1.9.50: the logo moved to the top of the left menu; the header keeps the company and app name */ ?>
+    <span class="tb-badge" aria-hidden="true"><?= e(initial_of($company)) ?></span><?php /* v1.9.52: company's first letter */ ?>
     <span class="tb-company"><b><?= e($company) ?></b><small><?= e($appName) ?></small></span>
   </a>
   <div class="tb-right">

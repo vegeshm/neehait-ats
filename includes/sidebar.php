@@ -64,13 +64,15 @@ $mark = strtoupper(mb_substr(trim($appName), 0, 1)) ?: 'N';
 ?>
 <aside id="sidebar">
   <div class="sb-head">
-    <a class="sb-brand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($appName) ?>">
+    <?php /* v1.9.52: brand = the logo, or the administrator's text with its first letter in a badge (Settings > Branding) */
+    $isText = brand_mode() === 'text'; $bText = brand_text(); ?>
+    <a class="sb-brand<?= $isText ? ' is-text' : '' ?>" id="sbBrand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($isText ? $bText : $appName) ?>">
       <?php /* v1.9.50: the company logo sits here (moved from the header). The letter badge shows when the menu is
                collapsed, and the badge + name show if the logo cannot load. */ ?>
       <img class="sb-logo<?= logo_bg() === 'light' ? ' is-light' : '' ?>" id="sbLogo" src="<?= e(logo_url()) ?>" alt="<?= e(setting('company_name', 'Neeha IT Services')) ?>" onerror="this.parentNode.classList.add('no-logo');this.remove()">
       <img class="sb-icon" src="<?= e(url('assets/images/nav-icon.png')) ?>?v=<?= APP_VERSION ?>" alt="" aria-hidden="true"><?php /* v1.9.51: shown when the menu is hidden */ ?>
-      <span class="sb-mark" aria-hidden="true"><?= e($mark) ?></span>
-      <span class="sb-name"><?= e($parts[0]) ?><?php if (isset($parts[1])): ?> <?= e($parts[1]) ?><?php endif; ?></span>
+      <span class="sb-mark" aria-hidden="true" id="sbMark"><?= e($isText ? initial_of($bText) : $mark) ?></span>
+      <span class="sb-name" id="sbName"><?= e($isText ? $bText : $appName) ?></span>
     </a>
     <button type="button" class="sb-toggle" id="sbToggle" aria-controls="sidebar" aria-expanded="true" title="Hide menu" aria-label="Hide menu">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/><path class="sb-chev" d="m16 15-3-3 3-3"/></svg>

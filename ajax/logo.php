@@ -21,6 +21,19 @@ if ($action === 'background') {
     json_ok(['logo_bg' => $bg], 'Logo background saved.');
 }
 
+// v1.9.52: left-menu brand: the logo, or text the administrator types
+if ($action === 'brand') {
+    $mode = input('brand_mode', 10) === 'text' ? 'text' : 'logo';
+    $text = trim(input('brand_text', 40));
+    if ($mode === 'text' && $text === '') {
+        json_error('Type the text to show, for example "Neeha ATS".', 422, ['brand_text' => 'Required.']);
+    }
+    $save->execute(['brand_mode', $mode]);
+    $save->execute(['brand_text', $text]);
+    log_activity('settings', 'edit', 'Left menu brand set to ' . ($mode === 'text' ? 'text "' . $text . '"' : 'the logo'));
+    json_ok(['brand_mode' => $mode, 'brand_text' => $text, 'initial' => initial_of($text)], $mode === 'text' ? 'The menu now shows your text.' : 'The menu now shows the logo.');
+}
+
 if ($action === 'reset') {
     $save->execute(['logo_file', '']);
     $save->execute(['logo_bg', 'navy']);

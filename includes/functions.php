@@ -265,3 +265,24 @@ function logo_bg(): string
 {
     return setting('logo_bg', 'navy') === 'light' ? 'light' : 'navy';
 }
+
+/* ---------------- v1.9.52: left-menu brand = uploaded logo or typed text ---------------- */
+/** 'logo' (default) or 'text'. */
+function brand_mode(): string
+{
+    return setting('brand_mode', 'logo') === 'text' ? 'text' : 'logo';
+}
+
+/** Text shown at the top of the left menu when the brand is text (defaults to the app name). */
+function brand_text(): string
+{
+    $t = trim((string) setting('brand_text', ''));
+    return $t !== '' ? $t : (string) setting('app_name', 'NEEHA ATS');
+}
+
+/** First letter of a name, upper case, for the letter badge. */
+function initial_of(string $name, string $fallback = 'N'): string
+{
+    $c = mb_strtoupper(mb_substr(trim($name), 0, 1));
+    return $c !== '' ? $c : $fallback;
+}

@@ -5,7 +5,28 @@
   var ATS = window.ATS, esc = ATS.esc;
 
   /* ---------- Branding: live preview of the header bar while typing ---------- */
-  $('[name=company_name]').on('input', function () { $('#liveCompany').text(this.value || 'Company name'); });
+  function initial(t) { t = $.trim(t || ''); return t ? t.charAt(0).toUpperCase() : 'N'; }
+  $('[name=company_name]').on('input', function () { $('#liveCompany').text(this.value || 'Company name'); $('#liveBadge').text(initial(this.value)); });
+
+  /* ---------- v1.9.52: left-menu brand = logo or text ---------- */
+  function setBrand(mode, text) {
+    var $b = $('#sbBrand');
+    $b.toggleClass('is-text', mode === 'text');
+    if (mode === 'text') { $('#sbName').text(text); $('#sbMark').text(initial(text)); $b.attr('title', text); }
+  }
+  $('[name=brandModeSel]').on('change', function () {
+    var m = this.value;
+    $('#brandTextBox').prop('hidden', m !== 'text'); $('#brandLogoBox').prop('hidden', m !== 'logo');
+    if (m === 'logo') ATS.post('ajax/logo.php', { action: 'brand', brand_mode: 'logo', brand_text: $('#brandText').val() }).done(function (r) { setBrand('logo'); ATS.toast(r.message); });
+  });
+  $('#brandText').on('input', function () { $('#brandTextPrev').text(this.value || 'Text'); $('#brandTextMark').text(initial(this.value)); });
+  $('#brandTextSave').on('click', function () {
+    var $b = $(this), t = $.trim($('#brandText').val());
+    if (!t) { ATS.toast('Type the text to show, for example "Neeha ATS".', 'warn'); return; }
+    ATS.busy($b, true);
+    ATS.post('ajax/logo.php', { action: 'brand', brand_mode: 'text', brand_text: t }).done(function (r) { setBrand('text', r.brand_text); ATS.toast(r.message); })
+      .always(function () { ATS.busy($b, false); });
+  });
   $('[name=app_name]').on('input', function () { $('#liveApp').text(this.value || 'App name'); });
 
   /* ---------- Company logo (v1.9.45, administrators only) ---------- */
