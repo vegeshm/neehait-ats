@@ -82,14 +82,15 @@ $appNm = (string) setting('app_name', 'NEEHA ATS');
         <div class="seg brand-mode" role="radiogroup" aria-label="Show in the left menu">
           <label><input type="radio" name="brandModeSel" value="logo" <?= $bMode === 'logo' ? 'checked' : '' ?>><span>Logo</span></label>
           <label><input type="radio" name="brandModeSel" value="text" <?= $bMode === 'text' ? 'checked' : '' ?>><span>Text</span></label>
+          <label><input type="radio" name="brandModeSel" value="both" <?= $bMode === 'both' ? 'checked' : '' ?>><span>Logo + Text</span></label>
         </div>
-        <div class="brand-text-box" id="brandTextBox"<?= $bMode === 'text' ? '' : ' hidden' ?>>
-          <div class="logo-preview"><span class="text-brand"><span class="sb-mark" id="brandTextMark"><?= e(initial_of(brand_text())) ?></span><span id="brandTextPrev"><?= e(brand_text()) ?></span></span></div>
+        <div class="brand-text-box<?= $bMode === 'both' ? ' is-both' : '' ?>" id="brandTextBox"<?= $bMode !== 'logo' ? '' : ' hidden' ?>>
+          <div class="logo-preview"><span class="text-brand"><img class="text-brand-logo<?= $bg === 'light' ? ' is-light' : '' ?>" src="<?= e(logo_url()) ?>" alt="" onerror="this.remove()"><span class="sb-mark" id="brandTextMark"><?= e(initial_of(brand_text())) ?></span><span id="brandTextPrev"><?= e(brand_text()) ?></span></span></div>
           <label>Text to show<input id="brandText" maxlength="40" value="<?= e(trim((string) setting('brand_text', '')) ?: brand_text()) ?>" placeholder="Neeha ATS"></label>
           <div class="brand-actions"><button class="primary" type="button" id="brandTextSave">Use this text</button></div>
-          <p class="hint">Its first letter shows in a badge; that badge also shows when the menu is hidden.</p>
+          <p class="hint">Text: its first letter shows in a badge (also when the menu is hidden). Logo + Text: the logo with this text under it.</p>
         </div>
-        <div class="brand-logo-box" id="brandLogoBox"<?= $bMode === 'logo' ? '' : ' hidden' ?>>
+        <div class="brand-logo-box" id="brandLogoBox"<?= $bMode !== 'text' ? '' : ' hidden' ?>>
         <div class="logo-preview">
           <span class="tb-chip is-loaded<?= $bg === 'light' ? ' is-light' : '' ?>" id="logoPreview"><img class="tb-logo" src="<?= e(logo_url()) ?>" onerror="this.parentNode.classList.add('is-fallback');this.remove()" alt="Current logo"><span class="tb-chip-txt">NEEHA</span></span>
         </div>

@@ -11,20 +11,22 @@
   /* ---------- v1.9.52: left-menu brand = logo or text ---------- */
   function setBrand(mode, text) {
     var $b = $('#sbBrand');
-    $b.toggleClass('is-text', mode === 'text');
-    if (mode === 'text') { $('#sbName').text(text); $('#sbMark').text(initial(text)); $b.attr('title', text); }
+    $b.toggleClass('is-text', mode === 'text').toggleClass('is-both', mode === 'both');
+    if (mode !== 'logo') { $('#sbName').text(text); $('#sbMark').text(initial(text)); $b.attr('title', text); }
   }
   $('[name=brandModeSel]').on('change', function () {
     var m = this.value;
-    $('#brandTextBox').prop('hidden', m !== 'text'); $('#brandLogoBox').prop('hidden', m !== 'logo');
-    if (m === 'logo') ATS.post('ajax/logo.php', { action: 'brand', brand_mode: 'logo', brand_text: $('#brandText').val() }).done(function (r) { setBrand('logo'); ATS.toast(r.message); });
+    $('#brandTextBox').prop('hidden', m === 'logo').toggleClass('is-both', m === 'both'); $('#brandLogoBox').prop('hidden', m === 'text');
+    var t = $.trim($('#brandText').val());
+    // v1.9.54: Logo, or Logo + Text / Text when text is already typed, is saved straight away
+    if (m === 'logo' || t) ATS.post('ajax/logo.php', { action: 'brand', brand_mode: m, brand_text: t }).done(function (r) { setBrand(r.brand_mode, r.brand_text); ATS.toast(r.message); });
   });
   $('#brandText').on('input', function () { $('#brandTextPrev').text(this.value || 'Text'); $('#brandTextMark').text(initial(this.value)); });
   $('#brandTextSave').on('click', function () {
     var $b = $(this), t = $.trim($('#brandText').val());
     if (!t) { ATS.toast('Type the text to show, for example "Neeha ATS".', 'warn'); return; }
     ATS.busy($b, true);
-    ATS.post('ajax/logo.php', { action: 'brand', brand_mode: 'text', brand_text: t }).done(function (r) { setBrand('text', r.brand_text); ATS.toast(r.message); })
+    ATS.post('ajax/logo.php', { action: 'brand', brand_mode: $('[name=brandModeSel]:checked').val() || 'text', brand_text: t }).done(function (r) { setBrand(r.brand_mode, r.brand_text); ATS.toast(r.message); })
       .always(function () { ATS.busy($b, false); });
   });
   $('[name=app_name]').on('input', function () { $('#liveApp').text(this.value || 'App name'); });
@@ -40,7 +42,7 @@
       if (!$img.length) $img = $('<img class="tb-logo" alt="">').prependTo($c);
       $img.attr('src', url);
     }
-    $('#sbLogo').each(function () {
+    $('#sbLogo, .text-brand-logo').each(function () {
       if (bg) $(this).toggleClass('is-light', bg === 'light');
       if (url) $(this).attr('src', url);
     });

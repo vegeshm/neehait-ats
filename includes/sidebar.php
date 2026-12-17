@@ -67,8 +67,8 @@ $mark = strtoupper(mb_substr(trim($appName), 0, 1)) ?: 'N';
 <aside id="sidebar">
   <div class="sb-head">
     <?php /* v1.9.52: brand = the logo, or the administrator's text with its first letter in a badge (Settings > Branding) */
-    $isText = brand_mode() === 'text'; $bText = brand_text(); ?>
-    <a class="sb-brand<?= $isText ? ' is-text' : '' ?>" id="sbBrand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($isText ? $bText : $appName) ?>">
+    $bMode = brand_mode(); $isText = $bMode !== 'logo'; $bText = brand_text(); /* v1.9.54: 'both' = logo with the text under it */ ?>
+    <a class="sb-brand<?= $bMode === 'text' ? ' is-text' : ($bMode === 'both' ? ' is-both' : '') ?>" id="sbBrand" href="<?= e(url('dashboard.php')) ?>" title="<?= e($isText ? $bText : $appName) ?>">
       <?php /* v1.9.50: the company logo sits here (moved from the header). The letter badge shows when the menu is
                collapsed, and the badge + name show if the logo cannot load. */ ?>
       <img class="sb-logo<?= logo_bg() === 'light' ? ' is-light' : '' ?>" id="sbLogo" src="<?= e(logo_url()) ?>" alt="<?= e(setting('company_name', 'Neeha IT Services')) ?>" onerror="this.parentNode.classList.add('no-logo');this.remove()">

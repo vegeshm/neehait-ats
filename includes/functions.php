@@ -267,10 +267,11 @@ function logo_bg(): string
 }
 
 /* ---------------- v1.9.52: left-menu brand = uploaded logo or typed text ---------------- */
-/** 'logo' (default) or 'text'. */
+/** 'logo' (default), 'text', or 'both' (v1.9.54: logo with the text under it). */
 function brand_mode(): string
 {
-    return setting('brand_mode', 'logo') === 'text' ? 'text' : 'logo';
+    $m = (string) setting('brand_mode', 'logo');
+    return in_array($m, ['text', 'both'], true) ? $m : 'logo';
 }
 
 /** Text shown at the top of the left menu when the brand is text (defaults to the app name). */

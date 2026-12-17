@@ -23,15 +23,16 @@ if ($action === 'background') {
 
 // v1.9.52: left-menu brand: the logo, or text the administrator types
 if ($action === 'brand') {
-    $mode = input('brand_mode', 10) === 'text' ? 'text' : 'logo';
+    $mode = input('brand_mode', 10);
+    $mode = in_array($mode, ['text', 'both'], true) ? $mode : 'logo'; // v1.9.54: 'both' = logo + text
     $text = trim(input('brand_text', 40));
-    if ($mode === 'text' && $text === '') {
+    if ($mode !== 'logo' && $text === '') {
         json_error('Type the text to show, for example "Neeha ATS".', 422, ['brand_text' => 'Required.']);
     }
     $save->execute(['brand_mode', $mode]);
     $save->execute(['brand_text', $text]);
-    log_activity('settings', 'edit', 'Left menu brand set to ' . ($mode === 'text' ? 'text "' . $text . '"' : 'the logo'));
-    json_ok(['brand_mode' => $mode, 'brand_text' => $text, 'initial' => initial_of($text)], $mode === 'text' ? 'The menu now shows your text.' : 'The menu now shows the logo.');
+    log_activity('settings', 'edit', 'Left menu brand set to ' . ['logo' => 'the logo', 'text' => 'text "' . $text . '"', 'both' => 'logo + text "' . $text . '"'][$mode]);
+    json_ok(['brand_mode' => $mode, 'brand_text' => $text, 'initial' => initial_of($text)], ['logo' => 'The menu now shows the logo.', 'text' => 'The menu now shows your text.', 'both' => 'The menu now shows the logo and your text.'][$mode]);
 }
 
 if ($action === 'reset') {

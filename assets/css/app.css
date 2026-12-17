@@ -1466,3 +1466,21 @@ aside#sidebar{background:radial-gradient(120% 40% at 0% 0%,#1d4ed833 0%,transpar
 @media(max-width:900px){#sidebar nav .navsection{display:none}}
 /* letter badge in the menu matches the header badge: blue outline and letter on navy */
 #sidebar .sb-mark{box-sizing:border-box;border:2.5px solid #3b82f6;background:#0f2240;color:#3b82f6;box-shadow:0 0 14px #3b82f640}
+
+/* ---------------- v1.9.54: left-menu brand "Logo + Text" (logo with the text under it) ---------------- */
+.sb-brand.is-both{flex-direction:column;align-items:flex-start;gap:6px}
+.sb-brand.is-both .sb-logo{height:34px}
+.sb-brand.is-both .sb-name{display:block;font-size:15px;font-weight:700;color:#fff;line-height:1.2;letter-spacing:.01em}
+.sb-brand.is-both .sb-mark{display:none}
+@media(min-width:901px){
+  /* hidden menu: the Neeha icon, as in Logo mode */
+  html.sb-collapsed .sb-brand.is-both .sb-name,html.sb-collapsed .sb-brand.is-both .sb-logo{display:none}
+}
+@media(max-width:900px){.sb-brand.is-both{flex-direction:row;align-items:center;gap:10px}.sb-brand.is-both .sb-logo{height:30px}}
+/* Settings preview: Logo + Text shows the logo in place of the letter badge */
+#settings .text-brand-logo{display:none;height:30px;width:auto;max-width:140px;object-fit:contain}
+#settings .text-brand-logo.is-light{background:#fff;padding:3px 6px;border-radius:6px}
+#settings .brand-text-box.is-both .text-brand{flex-direction:column;align-items:flex-start;gap:6px}
+#settings .brand-text-box.is-both .text-brand-logo{display:block}
+#settings .brand-text-box.is-both .text-brand .sb-mark{display:none}
+#settings .brand-mode{flex-wrap:wrap}
