@@ -7,6 +7,8 @@
  * v1.9.50: company logo at the top of the menu (moved from the top header bar).
  * v1.9.43: menu grouped under headings (Overview, Recruitment, Reporting, Administration); a heading shows only
  *          when the user can open at least one of its items. My Profile removed (it is in the top-right user menu).
+ * v1.9.53: trending look - icons in small tiles, glowing active pill with an accent bar, heading rules,
+ *          menu stays in view while the page scrolls, app name + version card at the foot.
  */
 defined('APP_ROOT') or exit;
 $appName = setting('app_name', 'NEEHA ATS');
@@ -59,7 +61,7 @@ $groups = [
 $allowed = function ($n) { $perm = $n[4] ?? $n[0]; return $perm === false || can($perm); };
 $current = $page['key'] ?? '';
 $link = fn($n) => '<a class="navlink' . ($current === $n[0] ? ' active' : '') . '" href="' . e(url($n[1])) . '" data-tip="' . e($n[3]) . '"'
-    . ($current === $n[0] ? ' aria-current="page"' : '') . '>' . $svg($n[2]) . '<span class="nav-txt">' . e($n[3]) . '</span></a>';
+    . ($current === $n[0] ? ' aria-current="page"' : '') . '><span class="nav-tile">' . $svg($n[2]) . '</span><span class="nav-txt">' . e($n[3]) . '</span></a>';
 $mark = strtoupper(mb_substr(trim($appName), 0, 1)) ?: 'N';
 ?>
 <aside id="sidebar">
@@ -88,6 +90,7 @@ $mark = strtoupper(mb_substr(trim($appName), 0, 1)) ?: 'N';
       </div>
     <?php endforeach; ?>
   </nav>
+  <div class="sb-foot" aria-hidden="true"><span class="sb-foot-dot"></span><span class="nav-txt"><?= e($appName) ?> <small>v<?= e(APP_VERSION) ?></small></span></div>
 </aside>
 <script>
 (function () {
